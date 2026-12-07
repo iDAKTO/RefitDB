@@ -2,7 +2,7 @@
 ![CI](https://github.com/JohnSully/KeyDB/workflows/CI/badge.svg?branch=unstable)
 [![StackShare](http://img.shields.io/badge/tech-stack-0690fa.svg?style=flat)](https://stackshare.io/eq-alpha-technology-inc/eq-alpha-technology-inc)
 
-##### KeyDB is now a part of Snap Inc! Check out the announcement [here](https://docs.keydb.dev/news/2022/05/12/keydb-joins-snap) 
+##### Maintenance notice: Snap Inc. has not maintained KeyDB since March 2024. [iDAKTO](https://www.idakto.com) has taken over maintenance of this fork for use in its products. See [Project Support](#project-support) for details.
 
 ##### [Release v6.3.0](https://github.com/EQ-Alpha/KeyDB/releases/tag/v6.3.0) is here with major improvements as we consolidate our Open Source and Enterprise offerings into a single BSD-3 licensed project. See our [roadmap](https://docs.keydb.dev/docs/coming-soon) for details. 
 
@@ -37,7 +37,16 @@ Because of this difference of opinion features which are right for KeyDB may not
 Project Support
 -------------------
 
-The KeyDB team maintains this project as part of Snap Inc. KeyDB is used by Snap as part of its caching infrastructure and is fully open sourced. There is no separate commercial product and no paid support options available. We really value collaborating with the open source community and welcome PRs, bug reports, and open discussion. For community support or to get involved further with the project check out our community support options [here](https://docs.keydb.dev/docs/support) (slack, forum, meetup, github issues). Our team monitors these channels regularly.
+KeyDB was created by John Sully and EQ Alpha Technology, and joined Snap Inc. in 2022 (see the [announcement](https://docs.keydb.dev/news/2022/05/12/keydb-joins-snap)). Snap Inc. has not maintained the project since March 2024, the date of the last upstream commit.
+
+iDAKTO has taken over maintenance of this fork for use in its products. KeyDB remains fully open source under the BSD-3 license, and bug reports and pull requests are welcome.
+
+The community channels referenced in this README and on [docs.keydb.dev](https://docs.keydb.dev) (Slack, forum, meetup) were run by the previous maintainers and are not monitored by iDAKTO.
+
+About iDAKTO
+------------
+
+[iDAKTO](https://www.idakto.com), founded in 2019, makes digital identity easier to create, use and share. Its open platform covers the whole digital identity lifecycle, from onboarding to governance: secure reading of electronic ID documents, biometrics, EUDI wallets and identity verification, built around its iDCluster identity platform. Its solutions are deployed by governments and businesses and provide 200 million users with a digital ID of legal value.
 
 
 Additional Resources
