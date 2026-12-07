@@ -1,16 +1,7 @@
-![Current Release](https://img.shields.io/github/release/JohnSully/KeyDB.svg)
-![CI](https://github.com/JohnSully/KeyDB/workflows/CI/badge.svg?branch=unstable)
-[![StackShare](http://img.shields.io/badge/tech-stack-0690fa.svg?style=flat)](https://stackshare.io/eq-alpha-technology-inc/eq-alpha-technology-inc)
-
 ##### Maintenance notice: Snap Inc. has not maintained KeyDB since March 2024. [iDAKTO](https://www.idakto.com) has taken over maintenance of this fork for use in its products. See [Project Support](#project-support) for details.
-
-##### [Release v6.3.0](https://github.com/EQ-Alpha/KeyDB/releases/tag/v6.3.0) is here with major improvements as we consolidate our Open Source and Enterprise offerings into a single BSD-3 licensed project. See our [roadmap](https://docs.keydb.dev/docs/coming-soon) for details. 
-
-##### Want to extend KeyDB with Javascript?  Try [ModJS](https://github.com/JohnSully/ModJS)
 
 ##### Need Help? Check out our extensive [documentation](https://docs.keydb.dev).
 
-##### KeyDB is on Slack. Click [here](https://docs.keydb.dev/slack/) to learn more and join the KeyDB Community Slack workspace.
 
 What is KeyDB?
 --------------
@@ -41,7 +32,7 @@ KeyDB was created by John Sully and EQ Alpha Technology, and joined Snap Inc. in
 
 iDAKTO has taken over maintenance of this fork for use in its products. KeyDB remains fully open source under the BSD-3 license, and bug reports and pull requests are welcome.
 
-The community channels referenced in this README and on [docs.keydb.dev](https://docs.keydb.dev) (Slack, forum, meetup) were run by the previous maintainers and are not monitored by iDAKTO.
+The community channels listed on [docs.keydb.dev](https://docs.keydb.dev) (Slack, forum, meetup) were run by the previous maintainers and are not monitored by iDAKTO. Please report issues and send pull requests on [GitHub](https://github.com/iDAKTO/KeyDB).
 
 About iDAKTO
 ------------
@@ -52,11 +43,7 @@ About iDAKTO
 Additional Resources
 --------------------
 
-Join us on [Slack](https://docs.keydb.dev/slack/)
-
 Learn more using KeyDB's extensive [documentation](https://docs.keydb.dev)
-
-See the [KeyDB Roadmap](https://docs.keydb.dev/docs/coming-soon) to see what's in store
 
 
 Benchmarking KeyDB
