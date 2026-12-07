@@ -47,6 +47,22 @@ if {$system_supported} {
                 if {$::verbose} { puts $res }
             }
         }
+
+        set server_path [tmpdir server2.log]
+        start_server [list overrides [list dir $server_path]] {
+            test "Crash report points to the maintained issue tracker" {
+                set pid [s process_id]
+                exec kill -SIGABRT $pid
+                wait_for_condition 50 100 {
+                    [string match "*KEYDB BUG REPORT END*" [exec tail -1000 < [srv 0 stdout]]]
+                } else {
+                    fail "crash report not found in the log file"
+                }
+                set result [exec tail -1000 < [srv 0 stdout]]
+                assert_match "*https://github.com/iDAKTO/KeyDB/issues*" $result
+                assert {![string match "*JohnSully*" $result]}
+            }
+        }
     }
 
 }
