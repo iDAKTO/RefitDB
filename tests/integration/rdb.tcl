@@ -327,3 +327,67 @@ start_server {overrides {save "" use-fork yes}} {
 }
 
 } ;# tags
+
+source tests/support/benchmark.tcl
+
+# Read the reply of a deferring client, or return an error if none arrives
+# within the timeout: a deadlocked server never replies, and a plain read
+# would hang the whole test suite.
+proc read_reply_with_timeout {rd timeout_ms} {
+    set fd [$rd channel]
+    set ::rdb_reply_ready ""
+    fileevent $fd readable {set ::rdb_reply_ready ok}
+    set timer [after $timeout_ms {set ::rdb_reply_ready timeout}]
+    vwait ::rdb_reply_ready
+    after cancel $timer
+    fileevent $fd readable {}
+    if {$::rdb_reply_ready eq "timeout"} {
+        error "no reply within $timeout_ms ms"
+    }
+    return [$rd read]
+}
+
+tags {"rdb"} {
+start_server {overrides {server-threads 3 hz 500 save ""}} {
+    test {BGSAVE does not deadlock with the async work queue} {
+        # A fork waits for every thread to release the fork lock. An async
+        # work queue thread used to wait for that lock while holding the
+        # queue mutex, which another queue thread holding the lock needed.
+        # Keep the queue busy (cron tasks, KEYS on snapshots) while forking.
+        r debug populate 1000
+        set host [srv 0 host]
+        set port [srv 0 port]
+        # The test client uses database 9: run the load on the same keys.
+        set dbnum 9
+        set loads {}
+        lappend loads [exec {*}[redisbenchmark $host $port "--dbnum $dbnum -c 20 -n 100000000 -q keys key:1*"] > /dev/null 2> /dev/null &]
+        lappend loads [exec {*}[redisbenchmark $host $port "--dbnum $dbnum -c 20 -n 100000000 -q -t set,get -r 100000"] > /dev/null 2> /dev/null &]
+
+        set rd [redis_deferring_client]
+        set err ""
+        for {set j 0} {$j < 500 && $err eq ""} {incr j} {
+            $rd bgsave
+            if {[catch {read_reply_with_timeout $rd 10000} reply]} {
+                set err $reply
+                break
+            }
+            # Wait for the child to exit before forking again.
+            while 1 {
+                $rd info persistence
+                if {[catch {read_reply_with_timeout $rd 10000} reply]} {
+                    set err $reply
+                    break
+                }
+                if {[string match "*rdb_bgsave_in_progress:0*" $reply]} break
+            }
+        }
+
+        foreach pid $loads { catch {exec kill -9 $pid} }
+        if {$err ne ""} {
+            fail "BGSAVE iteration $j failed: $err"
+        }
+        $rd close
+        r ping
+    } {PONG}
+}
+}

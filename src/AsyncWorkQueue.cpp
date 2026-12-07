@@ -28,7 +28,13 @@ void AsyncWorkQueue::WorkerThreadMain()
         if (m_workqueue.empty())
             m_cvWakeup.wait(lock);
 
+        /* Do not wait for the fork lock while holding m_mutex: another worker
+         * may hold the fork lock as a reader while waiting for m_mutex, and a
+         * pending fork blocks new readers until that worker releases it.
+         * The fork lock is always acquired before m_mutex. */
+        lock.unlock();
         aeThreadOnline();
+        lock.lock();
         while (!m_workqueue.empty())
         {
             WorkItem task = std::move(m_workqueue.front());
