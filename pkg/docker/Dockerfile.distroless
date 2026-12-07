@@ -1,0 +1,78 @@
+# syntax=docker/dockerfile:1
+#
+# Distroless KeyDB Docker image: KeyDB linked statically against musl, on a
+# base image with no shell and no package manager. Built from the local
+# sources; run from the root of the repository:
+#
+#   docker build -f pkg/docker/Dockerfile.distroless -t keydb:distroless .
+#
+# See pkg/docker/README.md for the build arguments and the differences with
+# the Alpine image (pkg/docker/Dockerfile).
+
+ARG ALPINE_VERSION=3.25
+ARG DISTROLESS_IMAGE=gcr.io/distroless/static-debian13:nonroot
+
+FROM alpine:${ALPINE_VERSION} AS build
+# The *-static packages provide the libraries for the static link.
+RUN apk add --no-cache \
+        bash \
+        bzip2-dev \
+        bzip2-static \
+        coreutils \
+        g++ \
+        gcc \
+        libunwind-dev \
+        libunwind-static \
+        linux-headers \
+        lz4-dev \
+        lz4-static \
+        make \
+        musl-dev \
+        openssl-dev \
+        openssl-libs-static \
+        perl \
+        pkgconf \
+        snappy-dev \
+        snappy-static \
+        util-linux-dev \
+        util-linux-static \
+        xz-static \
+        zlib-dev \
+        zlib-static \
+        zstd-dev \
+        zstd-static
+WORKDIR /src
+COPY . .
+# The build context has no .git directory: take the revision from the
+# build arguments instead.
+ARG GIT_SHA1=00000000
+ARG GIT_DIRTY=0
+ENV GIT_SHA1=${GIT_SHA1} GIT_DIRTY=${GIT_DIRTY}
+
+RUN set -eux; \
+        pkg/docker/build.sh KEYDB_LDFLAGS=-static; \
+        # fail if a binary still needs a dynamic loader
+        for f in keydb-server keydb-cli; do \
+            if readelf -l /out/usr/local/bin/$f | grep -q INTERP; then \
+                echo "$f is not statically linked" >&2; exit 1; \
+            fi; \
+        done; \
+        # file tree of the distroless image, built here to keep the symlinks
+        mkdir -p /rootfs/usr/local/bin /rootfs/usr/share/doc /rootfs-data/data /rootfs-data/flash; \
+        cd /out/usr/local/bin; \
+        cp -a keydb-server keydb-sentinel keydb-check-rdb keydb-check-aof keydb-cli redis-cli \
+            /rootfs/usr/local/bin/; \
+        cp -a /out/etc /rootfs/; \
+        cp -a /out/usr/share/doc/keydb /rootfs/usr/share/doc/
+
+# The image cannot load modules (no dlopen in a static binary) and does not
+# handle KEYDB_PASSWORD (no entrypoint script).
+FROM ${DISTROLESS_IMAGE}
+COPY --from=build /rootfs/ /
+COPY --from=build --chown=nonroot:nonroot /rootfs-data/ /
+USER nonroot
+VOLUME /data
+WORKDIR /data
+EXPOSE 6379
+ENTRYPOINT ["keydb-server"]
+CMD ["/etc/keydb/keydb.conf"]
