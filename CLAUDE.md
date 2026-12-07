@@ -77,7 +77,27 @@ the expire entry was released twice. Release it only once, in the
 deletion path.
 
 Adds a regression test in tests/unit/expire.tcl.
+
+Co-Authored-By: <Prompter Name> <prompter@example.com>
 ```
+
+Authorship:
+
+- Commits are authored by Claude, with the person who prompted the change as co-author.
+  Use `Claude <noreply@anthropic.com>` as author and committer (set it with
+  `git config user.name "Claude"` and `git config user.email "noreply@anthropic.com"` in
+  this repository if it is not already configured).
+- End every commit message with a co-author trailer for the person prompting you in the
+  current session, and do not add a `Co-Authored-By` line for Claude:
+
+  ```
+  Co-Authored-By: <Prompter Name> <prompter@example.com>
+  ```
+
+- Take the prompter's identity from the session context (the account of the user running
+  Claude Code). If the name or email is not known for sure, ask the user before
+  committing; never guess it and never reuse the identity of a previous prompter.
+- When several people prompted parts of the same change, add one trailer per person.
 
 Before committing:
 
