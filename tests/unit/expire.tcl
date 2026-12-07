@@ -456,6 +456,11 @@ start_server {tags {"expire"}} {
         r flushall
         set rd [redis_deferring_client]
         set rd2 [redis_deferring_client]
+        # About two million commands are pipelined below without reading the
+        # replies. Turn replies off: otherwise they can fill the client socket
+        # receive buffer (replies are larger with TLS) and stall the connection.
+        $rd client reply off
+        $rd2 client reply off
         $rd2 multi
         for {set j 0} {$j < 1000} {incr j} {
             for {set k 0} {$k < 1000} {incr k} {
@@ -470,8 +475,19 @@ start_server {tags {"expire"}} {
             }
         }
         $rd2 exec
-        after 3000
-        assert_equal [r dbsize] 0
+        # Wait until both clients have processed all their commands.
+        foreach c [list $rd $rd2] {
+            $c client reply on
+            assert_equal OK [$c read]
+            $c close
+        }
+        # Expiring the subkeys may take longer than a fixed delay on slow
+        # setups (TLS, several threads).
+        wait_for_condition 300 100 {
+            [r dbsize] == 0
+        } else {
+            fail "Subkeys did not all expire: dbsize is [r dbsize]"
+        }
     }
 
 
