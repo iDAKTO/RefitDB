@@ -352,6 +352,34 @@ start_server {tags {"scripting"}} {
         assert { [string match "*number_of_cached_scripts:0*" [r info Memory]] }
     }
 
+    test {SCRIPT FLUSH with pending userdata finalizers} {
+        # Leave userdata with __gc finalizers that allocate, while a GC
+        # cycle is in progress, then close the Lua state.
+        foreach mode {sync async} {
+            r eval {
+                collectgarbage('setpause', 100)
+                collectgarbage('setstepmul', 100)
+                local keep = {}
+                for i = 1, 200 do
+                    local p = newproxy(true)
+                    local data = {i, 'payload' .. i}
+                    getmetatable(p).__gc = function()
+                        local t = {}
+                        for j = 1, 100 do t[j] = data[2] .. j end
+                    end
+                    if i % 2 == 0 then keep[i] = p end
+                end
+                rawset(_G, 'keep_proxies', keep)
+                local junk = {}
+                for i = 1, 100000 do junk[i % 1000] = {i, 'junk' .. i} end
+                return 1
+            } 0
+            r script flush $mode
+            assert_equal 2 [r eval {return 1+1} 0]
+        }
+        r ping
+    } {PONG}
+
     test {SCRIPT EXISTS - can detect already defined scripts?} {
         r eval "return 1+1" 0
         r script exists a27e7e8a43702b7046d4f6a7ccf5b60cef6b9bd9 a27e7e8a43702b7046d4f6a7ccf5b60cef6b9bda
