@@ -1,7 +1,7 @@
 Source: keydb
 Section: database
 Priority: optional
-Maintainer: Ben Schermel <ben@eqalpha.com>
+Maintainer: iDAKTO <contact@idakto.com>
 Build-Depends:
  debhelper (>= 9~),
  dpkg-dev (>= 1.17.5),
@@ -24,9 +24,9 @@ Build-Depends:
  liblz4-dev <!nocheck>,
  libzstd-dev <!nocheck>
 Standards-Version: 4.2.1
-Homepage: https://docs.keydb.dev/
-Vcs-Git: https://github.com/Snapchat/KeyDB.git
-Vcs-Browser: https://github.com/Snapchat/KeyDB
+Homepage: https://github.com/iDAKTO/KeyDB
+Vcs-Git: https://github.com/iDAKTO/KeyDB.git
+Vcs-Browser: https://github.com/iDAKTO/KeyDB
 
 Package: keydb
 Architecture: all

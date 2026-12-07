@@ -5,7 +5,7 @@ Group       : Unspecified
 License     : BSD
 Packager    : iDAKTO
 
-URL         : https://keydb.dev
+URL         : https://github.com/iDAKTO/KeyDB
 Summary     : A persistent key-value database
 
 Requires:          /bin/awk
