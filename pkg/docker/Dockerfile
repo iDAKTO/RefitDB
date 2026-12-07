@@ -78,6 +78,9 @@ RUN \
         mkdir /flash && chown keydb:keydb /flash; \
         mkdir -p /etc/keydb; \
         cp /tmp/KeyDB/keydb.conf /etc/keydb/; \
+        # ship the license, required by the BSD-3 license for binary distributions
+        mkdir -p /usr/share/doc/keydb; \
+        cp /tmp/KeyDB/COPYING /usr/share/doc/keydb/; \
         sed -i 's/^\(daemonize .*\)$/# \1/' /etc/keydb/keydb.conf; \
         sed -i 's/^\(dir .*\)$/# \1\ndir \/data/' /etc/keydb/keydb.conf; \
         sed -i 's/^\(logfile .*\)$/# \1/' /etc/keydb/keydb.conf; \
