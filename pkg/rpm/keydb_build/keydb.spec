@@ -3,7 +3,7 @@ Version     : 6.0.5
 Release     : 1%{?dist}
 Group       : Unspecified
 License     : BSD
-Packager    : Snap Inc.
+Packager    : iDAKTO
 
 URL         : https://keydb.dev
 Summary     : A persistent key-value database
