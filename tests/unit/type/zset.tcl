@@ -1455,6 +1455,9 @@ start_server {tags {"zset"}} {
             r del zset
 
             $rd bzpopmin zset 0
+            # With several server threads, the deferred client may be served
+            # after the transaction below, when zset holds a string.
+            wait_for_blocked_client
             r multi
             r zadd zset 0 foo
             r del zset

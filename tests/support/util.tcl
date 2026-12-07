@@ -113,6 +113,14 @@ proc wait_for_ofs_sync {r1 r2} {
     $r2 lfence
 }
 
+proc wait_for_blocked_client {} {
+    wait_for_condition 50 100 {
+        [s blocked_clients] ne 0
+    } else {
+        fail "no blocked clients"
+    }
+}
+
 proc wait_done_loading r {
     wait_for_condition 50 100 {
         [catch {$r ping} e] == 0
