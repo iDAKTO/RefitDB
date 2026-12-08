@@ -6,6 +6,28 @@ should be provided by the operating system.
 * **linenoise** is a readline replacement. It is developed by the same authors of Redis but is managed as a separated project and updated as needed.
 * **lua** is Lua 5.1 with minor changes for security and additional libraries.
 
+Licenses
+===
+
+Every dependency keeps its own license, in its directory. All of them are
+compatible with the BSD-3-Clause license of KeyDB. Binary distributions (such
+as the Docker images in `pkg/docker`) must ship the license of each dependency
+linked into the binaries, next to the KeyDB `COPYING` file.
+
+| Dependency        | License                                      | License files                          | Used by |
+|-------------------|----------------------------------------------|----------------------------------------|---------|
+| concurrentqueue   | Simplified BSD or Boost 1.0 (semaphore: zlib) | `concurrentqueue/LICENSE.md`           | keydb-server (headers only) |
+| cpp-statsd-client | MIT                                          | `cpp-statsd-client/LICENSE.md`         | the `keydb_modstatsd` module, not shipped |
+| hdr_histogram     | CC0 1.0 or BSD-2-Clause                      | `hdr_histogram/LICENSE.txt`, `hdr_histogram/COPYING.txt` | keydb-benchmark |
+| hiredis           | BSD-3-Clause                                 | `hiredis/COPYING`                      | all binaries |
+| jemalloc          | BSD-2-Clause                                 | `jemalloc/COPYING`                     | all binaries |
+| linenoise         | BSD-2-Clause                                 | `linenoise/LICENSE`                    | keydb-cli |
+| lua               | MIT (bundled cjson, cmsgpack, struct and bit libraries: MIT, notices in their sources) | `lua/COPYRIGHT` | keydb-server |
+| rocksdb           | Apache-2.0 or GPLv2 (KeyDB uses it under Apache-2.0), plus BSD-3-Clause for code from LevelDB | `rocksdb/LICENSE.Apache`, `rocksdb/LICENSE.leveldb` | keydb-server with `ENABLE_FLASH=yes` |
+
+Before adding or upgrading a dependency, check that its license is still
+compatible with BSD-3-Clause and update this table.
+
 How to upgrade the above dependencies
 ===
 
