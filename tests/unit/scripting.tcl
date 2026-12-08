@@ -513,34 +513,6 @@ start_server {tags {"scripting"}} {
         assert { [string match "*number_of_cached_scripts:0*" [r info Memory]] }
     }
 
-    test {SCRIPT FLUSH with pending userdata finalizers} {
-        # Leave userdata with __gc finalizers that allocate, while a GC
-        # cycle is in progress, then close the Lua state. The globals are
-        # read-only, so the userdata stay unreachable but not yet collected.
-        foreach mode {sync async} {
-            r eval {
-                collectgarbage('setpause', 100)
-                collectgarbage('setstepmul', 100)
-                local keep = {}
-                for i = 1, 200 do
-                    local p = newproxy(true)
-                    local data = {i, 'payload' .. i}
-                    getmetatable(p).__gc = function()
-                        local t = {}
-                        for j = 1, 100 do t[j] = data[2] .. j end
-                    end
-                    if i % 2 == 0 then keep[i] = p end
-                end
-                local junk = {}
-                for i = 1, 100000 do junk[i % 1000] = {i, 'junk' .. i} end
-                return 1
-            } 0
-            r script flush $mode
-            assert_equal 2 [r eval {return 1+1} 0]
-        }
-        r ping
-    } {PONG}
-
     test {SCRIPT EXISTS - can detect already defined scripts?} {
         r eval "return 1+1" 0
         r script exists a27e7e8a43702b7046d4f6a7ccf5b60cef6b9bd9 a27e7e8a43702b7046d4f6a7ccf5b60cef6b9bda
@@ -928,6 +900,33 @@ start_server {tags {"scripting"}} {
         set _ $e
     } {*Attempt to modify a readonly table*}
 
+    test "Try trick readonly table on basic types metatable" {
+        # Run the following scripts for basic types. Either getmetatable()
+        # should return nil or the metatable must be readonly.
+        set scripts {
+            {getmetatable(nil).__index = function() return 1 end}
+            {getmetatable('').__index = function() return 1 end}
+            {getmetatable(123.222).__index = function() return 1 end}
+            {getmetatable(true).__index = function() return 1 end}
+            {getmetatable(function() return 1 end).__index = function() return 1 end}
+            {getmetatable(coroutine.create(function() return 1 end)).__index = function() return 1 end}
+        }
+
+        foreach code $scripts {
+            catch {r eval $code 0} e
+            assert {
+                [string match "*attempt to index a nil value*" $e] ||
+                [string match "*Attempt to modify a readonly table*" $e]
+            }
+        }
+    }
+
+    test "A script cannot change the string metatable for other scripts" {
+        catch {r eval {getmetatable('').__index.upper = function() return 'hacked' end} 0} e
+        assert_match {*Attempt to modify a readonly table*} $e
+        r eval {return string.upper('ok')} 0
+    } {OK}
+
     test "Try trick readonly table on string and math tables" {
         catch {r eval {string.len = function() return 1 end} 0} e1
         catch {r eval {math.random = function() return 1 end} 0} e2
@@ -1026,6 +1025,97 @@ start_server {tags {"scripting"}} {
             return {t.x, t.y, cjson.decode(cjson.encode({a = 1})).a, string.upper('ok')}
         } 0
     } {3 0 1 OK}
+}
+
+# Start a new server to test lua-enable-deprecated-api config
+foreach enabled {no yes} {
+start_server [subst {tags {"scripting"} overrides {lua-enable-deprecated-api $enabled}}] {
+    test "Test setfenv availability lua-enable-deprecated-api=$enabled" {
+        catch {
+            r eval {
+                local f = function() return 1 end
+                setfenv(f, {})
+                return 0
+            } 0
+        } e
+        if {$enabled} {
+            assert_equal $e 0
+        } else {
+            assert_match {*Script attempted to access nonexistent global variable 'setfenv'*} $e
+        }
+    }
+
+    test "Test getfenv availability lua-enable-deprecated-api=$enabled" {
+        catch {
+            r eval {
+                local f = function() return 1 end
+                getfenv(f)
+                return 0
+            } 0
+        } e
+        if {$enabled} {
+            assert_equal $e 0
+        } else {
+            assert_match {*Script attempted to access nonexistent global variable 'getfenv'*} $e
+        }
+    }
+
+    test "Test newproxy availability lua-enable-deprecated-api=$enabled" {
+        catch {
+            r eval {
+                getmetatable(newproxy(true)).__gc = function() return 1 end
+                return 0
+            } 0
+        } e
+        if {$enabled} {
+            assert_equal $e 0
+        } else {
+            assert_match {*Script attempted to access nonexistent global variable 'newproxy'*} $e
+        }
+    }
+
+    test "Basic types metatables stay readonly lua-enable-deprecated-api=$enabled" {
+        catch {r eval {getmetatable('').__index = {}} 0} e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "lua-enable-deprecated-api cannot be changed at runtime" {
+        catch {r config set lua-enable-deprecated-api yes} e
+        set _ $e
+    } {*Unsupported CONFIG parameter*}
+}
+}
+
+# The finalizer test needs newproxy, a deprecated function.
+start_server {tags {"scripting"} overrides {lua-enable-deprecated-api yes}} {
+    test {SCRIPT FLUSH with pending userdata finalizers} {
+        # Leave userdata with __gc finalizers that allocate, while a GC
+        # cycle is in progress, then close the Lua state. The globals are
+        # read-only, so the userdata stay unreachable but not yet collected.
+        foreach mode {sync async} {
+            r eval {
+                collectgarbage('setpause', 100)
+                collectgarbage('setstepmul', 100)
+                local keep = {}
+                for i = 1, 200 do
+                    local p = newproxy(true)
+                    local data = {i, 'payload' .. i}
+                    getmetatable(p).__gc = function()
+                        local t = {}
+                        for j = 1, 100 do t[j] = data[2] .. j end
+                    end
+                    if i % 2 == 0 then keep[i] = p end
+                end
+                local junk = {}
+                for i = 1, 100000 do junk[i % 1000] = {i, 'junk' .. i} end
+                return 1
+            } 0
+            r script flush $mode
+            assert_equal 2 [r eval {return 1+1} 0]
+        }
+        r ping
+    } {PONG}
+
 }
 
 # Start a new server since the last test in this stanza will kill the
