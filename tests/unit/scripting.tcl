@@ -515,7 +515,8 @@ start_server {tags {"scripting"}} {
 
     test {SCRIPT FLUSH with pending userdata finalizers} {
         # Leave userdata with __gc finalizers that allocate, while a GC
-        # cycle is in progress, then close the Lua state.
+        # cycle is in progress, then close the Lua state. The globals are
+        # read-only, so the userdata stay unreachable but not yet collected.
         foreach mode {sync async} {
             r eval {
                 collectgarbage('setpause', 100)
@@ -530,7 +531,6 @@ start_server {tags {"scripting"}} {
                     end
                     if i % 2 == 0 then keep[i] = p end
                 end
-                rawset(_G, 'keep_proxies', keep)
                 local junk = {}
                 for i = 1, 100000 do junk[i % 1000] = {i, 'junk' .. i} end
                 return 1
@@ -592,7 +592,7 @@ start_server {tags {"scripting"}} {
     test {Globals protection setting an undeclared global*} {
         catch {r eval {a=10} 0} e
         set e
-    } {*ERR*attempted to create global*}
+    } {ERR*Attempt to modify a readonly table*}
 
     test {lua bit.tohex bug} {
         set res [r eval {return bit.tohex(65535, -2147483648)} 0]
@@ -836,6 +836,169 @@ start_server {tags {"scripting"}} {
         set res [r eval {redis.setresp(2); return redis.call('hgetall', KEYS[1])} 1 hash]
         assert_equal $res $expected_list
     }
+
+    test "Try trick global protection 1" {
+        catch {
+            r eval {
+                setmetatable(_G, {})
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection 2" {
+        catch {
+            r eval {
+                local g = getmetatable(_G)
+                g.__index = {}
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection 3" {
+        catch {
+            r eval {
+                redis = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection 4" {
+        catch {
+            r eval {
+                _G = {}
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection with rawset" {
+        catch {
+            r eval {
+                rawset(_G, 'a', 10)
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on redis table" {
+        catch {
+            r eval {
+                redis.call = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on keydb table" {
+        catch {
+            r eval {
+                keydb.call = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on json table" {
+        catch {
+            r eval {
+                cjson.encode = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on cmsgpack table" {
+        catch {
+            r eval {
+                cmsgpack.pack = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on bit table" {
+        catch {
+            r eval {
+                bit.lshift = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on string and math tables" {
+        catch {r eval {string.len = function() return 1 end} 0} e1
+        catch {r eval {math.random = function() return 1 end} 0} e2
+        list $e1 $e2
+    } {{*Attempt to modify a readonly table*} {*Attempt to modify a readonly table*}}
+
+    test "Test loadfile are not available" {
+        catch {
+            r eval {
+                loadfile('some file')
+            } 0
+        } e
+        set _ $e
+    } {*Script attempted to access nonexistent global variable 'loadfile'*}
+
+    test "Test dofile are not available" {
+        catch {
+            r eval {
+                dofile('some file')
+            } 0
+        } e
+        set _ $e
+    } {*Script attempted to access nonexistent global variable 'dofile'*}
+
+    test "Test print is available to avoid breaking change" {
+        catch {
+            r eval {
+                print('some data')
+            } 0
+        } e
+        set _ $e
+    } {}
+
+    test "Test debug library is not available" {
+        catch {
+            r eval {
+                return debug.getinfo(1)
+            } 0
+        } e
+        set _ $e
+    } {*Script attempted to access nonexistent global variable 'debug'*}
+
+    test "A script cannot redefine the function of another script" {
+        r script flush
+        set sha [r script load {return 'original'}]
+        catch {r eval "f_$sha = function() return 'hacked' end" 0} e
+        assert_match {*Attempt to modify a readonly table*} $e
+        r evalsha $sha 0
+    } {original}
+
+    test "A script body cannot run code at compile time" {
+        r del x
+        catch {r eval {return 1 end redis.call('set', 'x', 'injected') function f() return 1} 0} e
+        assert_match {*Error compiling script*} $e
+        r get x
+    } {}
+
+    test "Scripts can still use KEYS, ARGV, redis and keydb after the protection" {
+        r del mykey
+        r eval {redis.call('set', KEYS[1], ARGV[1]); return keydb.call('get', KEYS[1])} 1 mykey myval
+    } {myval}
+
+    test "Scripts can define and use local functions and tables" {
+        r eval {
+            local t = {}
+            local function add(a, b) return a + b end
+            t.x = add(1, 2)
+            setmetatable(t, {__index = function() return 0 end})
+            return {t.x, t.y, cjson.decode(cjson.encode({a = 1})).a, string.upper('ok')}
+        } 0
+    } {3 0 1 OK}
 }
 
 # Start a new server since the last test in this stanza will kill the
