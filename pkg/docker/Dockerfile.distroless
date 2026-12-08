@@ -63,7 +63,9 @@ RUN set -eux; \
         cp -a keydb-server keydb-sentinel keydb-check-rdb keydb-check-aof keydb-cli redis-cli \
             /rootfs/usr/local/bin/; \
         cp -a /out/etc /rootfs/; \
-        cp -a /out/usr/share/doc/keydb /rootfs/usr/share/doc/
+        cp -a /out/usr/share/doc/keydb /rootfs/usr/share/doc/; \
+        # the system libraries are linked in too: ship their licenses
+        cp -a /src/pkg/docker/licenses /rootfs/usr/share/doc/keydb/system
 
 # The image cannot load modules (no dlopen in a static binary) and does not
 # handle KEYDB_PASSWORD (no entrypoint script).

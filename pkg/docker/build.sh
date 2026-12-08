@@ -33,6 +33,15 @@ sed -e 's/^\(daemonize .*\)$/# \1/' \
     keydb.conf > "$OUT/etc/keydb/keydb.conf"
 ln -s keydb.conf "$OUT/etc/keydb/redis.conf"
 
-# Ship the license, required by the BSD-3 license for binary distributions.
-install -D -m 644 COPYING "$OUT/usr/share/doc/keydb/COPYING"
+# Ship the licenses of KeyDB and of the dependencies linked into the
+# binaries, as their licenses require for binary distributions (see
+# deps/README.md).
+DOC="$OUT/usr/share/doc/keydb"
+install -D -m 644 COPYING "$DOC/COPYING"
+for f in concurrentqueue/LICENSE.md hdr_histogram/COPYING.txt hdr_histogram/LICENSE.txt \
+         hiredis/COPYING jemalloc/COPYING linenoise/LICENSE lua/COPYRIGHT \
+         rocksdb/LICENSE.Apache rocksdb/LICENSE.leveldb; do
+    install -D -m 644 "deps/$f" "$DOC/deps/$f"
+done
+
 install -m 755 pkg/docker/docker-entrypoint.sh "$OUT/usr/local/bin/"

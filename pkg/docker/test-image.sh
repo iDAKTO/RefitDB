@@ -69,6 +69,27 @@ case "$version" in
     *) fail "built with jemalloc" ;;
 esac
 
+# License files: KeyDB, the bundled dependencies and, in the statically
+# linked image, the system libraries.
+licenses="COPYING deps/hiredis/COPYING deps/jemalloc/COPYING deps/linenoise/LICENSE
+    deps/lua/COPYRIGHT deps/concurrentqueue/LICENSE.md deps/hdr_histogram/LICENSE.txt
+    deps/rocksdb/LICENSE.Apache deps/rocksdb/LICENSE.leveldb"
+if [ "$HAS_SHELL" = 0 ]; then
+    licenses="$licenses system/README.md system/musl/COPYRIGHT system/openssl/LICENSE.txt
+        system/zlib/LICENSE system/zstd/LICENSE system/lz4/LICENSE system/snappy/COPYING
+        system/bzip2/LICENSE system/libunwind/LICENSE system/xz/COPYING.0BSD
+        system/libuuid/COPYING system/libucontext/LICENSE system/gcc/COPYING.RUNTIME"
+fi
+c=$(docker create --name "$PREFIX-files" "$IMAGE")
+files=$(docker export "$c" | tar -t)
+docker rm "$c" > /dev/null
+missing=""
+for f in $licenses; do
+    echo "$files" | grep -qx "usr/share/doc/keydb/$f" || missing="$missing $f"
+done
+[ -z "$missing" ] && pass "license files are shipped" \
+    || fail "license files are shipped (missing:$missing)"
+
 # Default command: the server starts with /etc/keydb/keydb.conf.
 docker volume create "$PREFIX-data" > /dev/null
 c=$(docker run -d --name "$PREFIX-main" -v "$PREFIX-data:/data" "$IMAGE")

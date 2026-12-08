@@ -52,6 +52,10 @@ provider (`ENABLE_FLASH=yes`, RocksDB). The message of the day is disabled
   no `bind` restriction.
 - `/data` (a volume) for RDB and AOF files and `/flash` for the FLASH
   storage provider, both owned by the `keydb` user (uid 999).
+- `/usr/share/doc/keydb/`: the KeyDB license (`COPYING`) and, in `deps/`,
+  the licenses of the dependencies linked into the binaries (see
+  `deps/README.md`). The other libraries are Alpine packages: `apk info -a
+  <package>` gives their license.
 
 The default command is `keydb-server /etc/keydb/keydb.conf`. The entrypoint
 runs the server as the `keydb` user, and:
@@ -89,12 +93,15 @@ It differs from the Alpine image in these ways:
   `/flash`; nothing adjusts the ownership of mounted volumes;
 - modules cannot be loaded (`loadmodule`, `MODULE LOAD`): a static binary
   cannot use `dlopen`.
+- the system libraries linked into the binaries (musl, OpenSSL, zlib...)
+  have their licenses in `/usr/share/doc/keydb/system/`, copied from
+  `pkg/docker/licenses/`.
 
 ## Testing an image
 
 `pkg/docker/test-image.sh` runs a few smoke tests against an image: server
 startup, non-root user, persistence in `/data` across restarts, FLASH
-storage provider and `KEYDB_PASSWORD`.
+storage provider, `KEYDB_PASSWORD` and the license files.
 
 ```sh
 pkg/docker/test-image.sh keydb $(git rev-parse --short=8 HEAD)
