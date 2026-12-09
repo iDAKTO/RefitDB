@@ -174,6 +174,44 @@ test "A hello published on a monitored instance moves a down primary only to a r
     }
 }
 
+test "A hello published on a monitored instance with a forged run ID is ignored" {
+    set addr [S 0 SENTINEL GET-MASTER-ADDR-BY-NAME mymaster]
+    set primary_id [get_instance_id_by_port redis [lindex $addr 1]]
+    set epoch [dict get [S 0 SENTINEL MASTER mymaster] config-epoch]
+
+    R $primary_id ACL SETUSER $::hello_user on >$::hello_pass resetchannels &__sentinel__:hello -@all +publish
+    set c [redis_client redis $primary_id]
+    $c AUTH $::hello_user $::hello_pass
+
+    # The previous test moved the primary: wait until every Sentinel gets the
+    # hellos published on it.
+    set sentinel_port [find_available_port $::redis_base_port $::redis_port_count]
+    set first_runid [string repeat 8 40]
+    foreach_sentinel_id id {
+        wait_for_condition 100 100 {
+            [$c PUBLISH __sentinel__:hello "127.0.0.1,$sentinel_port,$first_runid,$epoch,mymaster,[join $addr ,],$epoch"] >= 0 &&
+            [sentinel_knows_runid $id $first_runid]
+        } else {
+            fail "Sentinel $id does not get the hellos published on the primary"
+        }
+    }
+
+    # The run ID would be written to sentinel.conf on a line of its own.
+    set runid "[string repeat a 40]\nsentinel notification-script mymaster /tmp/evil.sh"
+    set sentinel_port [find_available_port $::redis_base_port $::redis_port_count]
+    $c PUBLISH __sentinel__:hello "127.0.0.1,$sentinel_port,$runid,$epoch,mymaster,[join $addr ,],$epoch"
+    $c close
+
+    # A valid hello sent after it is processed, so the forged one was too.
+    publish_hello $primary_id [string repeat 9 40] $epoch {*}$addr
+    foreach_sentinel_id id {
+        assert {![sentinel_knows_runid $id $runid]}
+        S $id SENTINEL FLUSHCONFIG
+        set content [exec cat [file join "sentinel_$id" "sentinel.conf"]]
+        assert {[string first "/tmp/evil.sh" $content] < 0}
+    }
+}
+
 test "(post-cleanup) Remove the hello publisher user" {
     foreach_redis_id id {
         R $id ACL DELUSER $::hello_user
