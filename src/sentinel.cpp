@@ -2851,12 +2851,23 @@ void sentinelPublishReplyCallback(redisAsyncContext *c, void *reply, void *privd
         ri->last_pub_time = mstime();
 }
 
-/* Process a hello message received via Pub/Sub in master or slave instance,
- * or sent directly to this sentinel via the (fake) PUBLISH command of Sentinel.
+/* Any client of a monitored instance that may PUBLISH to the hello channel can
+ * forge a hello there, so such a hello may only keep the current master address,
+ * or move a master that no longer looks sane to a slave we monitor that already
+ * reports itself as a master. Returns that slave, or NULL. */
+static sentinelRedisInstance *sentinelPubSubHelloNewMaster(sentinelRedisInstance *master, char *hostname, int port) {
+    if (sentinelMasterLooksSane(master)) return NULL;
+    sentinelRedisInstance *slave = sentinelRedisInstanceLookupSlave(master, hostname, port);
+    return slave && slave->role_reported == SRI_MASTER ? slave : NULL;
+}
+
+/* Process a hello message received via Pub/Sub in master or slave instance
+ * ('via_pubsub' is true), or sent directly to this sentinel via the (fake)
+ * PUBLISH command of Sentinel.
  *
  * If the master name specified in the message is not known, the message is
  * discarded. */
-void sentinelProcessHelloMessage(const char *hello, int hello_len) {
+void sentinelProcessHelloMessage(const char *hello, int hello_len, int via_pubsub) {
     /* Format is composed of 8 tokens:
      * 0=ip,1=port,2=runid,3=current_epoch,4=master_name,
      * 5=master_ip,6=master_port,7=master_config_epoch. */
@@ -2925,12 +2936,20 @@ void sentinelProcessHelloMessage(const char *hello, int hello_len) {
                 (unsigned long long) sentinel.current_epoch);
         }
 
-        /* Update master info if received configuration is newer. */
-        if (si && master->config_epoch < master_config_epoch) {
+        /* Update master info if received configuration is newer. The address in
+         * the hello is resolved only once, since another lookup of the same
+         * hostname may return a different address. */
+        int same_addr = 0;
+        sentinelRedisInstance *new_master = NULL;
+        if (si && master->config_epoch < master_config_epoch &&
+            ((same_addr = master_port == master->addr->port && sentinelAddrEqualsHostname(master->addr, token[5])) ||
+             !via_pubsub || (new_master = sentinelPubSubHelloNewMaster(master, token[5], master_port))))
+        {
             master->config_epoch = master_config_epoch;
-            if (master_port != master->addr->port ||
-                !sentinelAddrEqualsHostname(master->addr, token[5]))
-            {
+            if (!same_addr) {
+                /* After a Pub/Sub hello switch to the slave's own address, since
+                 * the hostname in the hello can resolve elsewhere later. */
+                char *hostname = new_master ? new_master->addr->hostname : token[5];
                 sentinelAddr *old_addr;
 
                 sentinelEvent(LL_WARNING,"+config-update-from",si,"%@");
@@ -2938,10 +2957,10 @@ void sentinelProcessHelloMessage(const char *hello, int hello_len) {
                     master,"%s %s %d %s %d",
                     master->name,
                     announceSentinelAddr(master->addr), master->addr->port,
-                    token[5], master_port);
+                    new_master ? announceSentinelAddr(new_master->addr) : token[5], master_port);
 
                 old_addr = dupSentinelAddr(master->addr);
-                sentinelResetMasterAndChangeAddress(master, token[5], master_port);
+                sentinelResetMasterAndChangeAddress(master, hostname, master_port);
                 sentinelCallClientReconfScript(master,
                     SENTINEL_OBSERVER,"start",
                     old_addr,master->addr);
@@ -2985,7 +3004,7 @@ void sentinelReceiveHelloMessages(redisAsyncContext *c, void *reply, void *privd
     /* We are not interested in meeting ourselves */
     if (strstr(r->element[2]->str,sentinel.myid) != NULL) return;
 
-    sentinelProcessHelloMessage(r->element[2]->str, r->element[2]->len);
+    sentinelProcessHelloMessage(r->element[2]->str, r->element[2]->len, 1);
 }
 
 /* Send a "Hello" message via Pub/Sub to the specified 'ri' Redis
@@ -4170,7 +4189,7 @@ void sentinelPublishCommand(client *c) {
         addReplyError(c, "Only HELLO messages are accepted by Sentinel instances.");
         return;
     }
-    sentinelProcessHelloMessage(szFromObj(c->argv[2]),sdslen(szFromObj(c->argv[2])));
+    sentinelProcessHelloMessage(szFromObj(c->argv[2]),sdslen(szFromObj(c->argv[2])),0);
     addReplyLongLong(c,1);
 }
 
