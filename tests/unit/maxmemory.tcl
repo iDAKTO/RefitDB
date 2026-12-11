@@ -197,7 +197,7 @@ proc test_slave_buffers {test_name cmd_count payload_len limit_memory pipeline} 
 
             # put the slave to sleep
             set rd_slave [redis_deferring_client]
-            exec kill -SIGSTOP $slave_pid
+            pause_process $slave_pid
 
             # send some 10mb worth of commands that don't increase the memory usage
             if {$pipeline == 1} {
@@ -237,7 +237,7 @@ proc test_slave_buffers {test_name cmd_count payload_len limit_memory pipeline} 
 
         }
         # unfreeze slave process (after the 'test' succeeded or failed, but before we attempt to terminate the server
-        exec kill -SIGCONT $slave_pid
+        resume_process $slave_pid
         }
     }
 }
@@ -288,7 +288,7 @@ start_server {tags {"maxmemory repl"} overrides {server-threads 4}} {
             }
 
             # Keep the replica's output buffer growing while we write.
-            exec kill -SIGSTOP $replica_pid
+            pause_process $replica_pid
             set sent 0
             set payload [string repeat A 1000]
             for {set batch 0} {$batch < 10} {incr batch} {
@@ -314,7 +314,7 @@ start_server {tags {"maxmemory repl"} overrides {server-threads 4}} {
             assert {$not_counted < 1024*1024*1024}
             assert_equal {PONG} [$master ping]
 
-            exec kill -SIGCONT $replica_pid
+            resume_process $replica_pid
             wait_for_ofs_sync $master $replica
             assert_equal [$master debug digest] [$replica debug digest]
         }
