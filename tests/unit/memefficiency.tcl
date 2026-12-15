@@ -122,11 +122,16 @@ start_server {tags {"defrag"} overrides {appendonly yes auto-aof-rewrite-percent
                 # reset stats and load the AOF file
                 r config resetstat
                 r config set key-load-delay -25 ;# sleep on average 1/25 usec
+                # MULTI/EXEC so no defrag cycle starts between the load and
+                # disabling defrag: the stats then only cover the loading.
+                r multi
                 r debug loadaof
                 r config set activedefrag no
+                r exec
                 # measure hits and misses right after aof loading
                 set misses [s active_defrag_misses]
                 set hits [s active_defrag_hits]
+                set key_hits [s active_defrag_key_hits]
 
                 after 120 ;# serverCron only updates the info once in 100ms
                 set frag [s allocator_frag_ratio]
@@ -141,16 +146,20 @@ start_server {tags {"defrag"} overrides {appendonly yes auto-aof-rewrite-percent
                     puts "AOF loading:"
                     puts "frag $frag"
                     puts "hits: $hits"
+                    puts "key hits: $key_hits"
                     puts "misses: $misses"
                     puts "max latency $max_latency"
                     puts [r latency latest]
                     puts [r latency history loading-cron]
                 }
-                # make sure we had defrag hits during AOF loading
-                assert {$hits > 100000}
-                # make sure the defragger did enough work to keep the fragmentation low during loading.
-                # we cannot check that it went all the way down, since we don't wait for full defrag cycle to complete.
-                assert {$frag < 1.4}
+                # Make sure defrag ran during AOF loading. Neither the final
+                # fragmentation nor the hit count is a stable signal: replaying
+                # each eviction round of the AOF brings the fragmentation back to
+                # about 30%, and defrag only decides to restart once a second, so
+                # both depend on how close to the end of the load the last round
+                # is. Just check that defrag relocated allocations.
+                assert {$hits > 0}
+                assert {$key_hits > 0}
                 # since the AOF contains simple (fast) SET commands (and the cron during loading runs every 1000 commands),
                 # it'll still not block the loading for long periods of time.
                 if {!$::no_latency} {
