@@ -34,6 +34,7 @@ set ::leaked_fds_file [file normalize "tmp/leaked_fds.txt"]
 set ::pids {} ; # We kill everything at exit
 set ::dirs {} ; # We remove all the temp dirs at exit
 set ::run_matching {} ; # If non empty, only tests matching pattern are run.
+set ::exec_prefix {} ; # Command and arguments that instances are executed with.
 
 if {[catch {cd tmp}]} {
     puts "tmp directory not found."
@@ -54,9 +55,9 @@ proc exec_instance {type dirname cfgfile} {
 
     set errfile [file join $dirname err.txt]
     if {$::valgrind} {
-        set pid [exec valgrind --track-origins=yes --suppressions=../../../src/valgrind.sup --show-reachable=no --show-possibly-lost=no --leak-check=full ../../../src/${prgname} $cfgfile 2>> $errfile &]
+        set pid [exec {*}$::exec_prefix valgrind --track-origins=yes --suppressions=../../../src/valgrind.sup --show-reachable=no --show-possibly-lost=no --leak-check=full ../../../src/${prgname} $cfgfile 2>> $errfile &]
     } else {
-        set pid [exec ../../../src/${prgname} $cfgfile 2>> $errfile &]
+        set pid [exec {*}$::exec_prefix ../../../src/${prgname} $cfgfile 2>> $errfile &]
     }
     return $pid
 }
@@ -638,6 +639,7 @@ proc restart_instance {type id} {
     set dirname "${type}_${id}"
     set cfgfile [file join $dirname $type.conf]
     set port [get_instance_attrib $type $id port]
+    set host [get_instance_attrib $type $id host]
 
     # Execute the instance with its old setup and append the new pid
     # file for cleanup.
@@ -646,14 +648,14 @@ proc restart_instance {type id} {
     lappend ::pids $pid
 
     # Check that the instance is running
-    if {[server_is_up 127.0.0.1 $port 100] == 0} {
+    if {[server_is_up $host $port 100] == 0} {
         set logfile [file join $dirname log.txt]
         puts [exec tail $logfile]
         abort_sentinel_test "Problems starting $type #$id: ping timeout, maybe server start failed, check $logfile"
     }
 
     # Connect with it with a fresh link
-    set link [redis 127.0.0.1 $port 0 $::tls]
+    set link [redis $host $port 0 $::tls]
     $link reconnect 1
     set_instance_attrib $type $id link $link
 
