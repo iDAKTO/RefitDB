@@ -184,6 +184,12 @@ Testing practice:
 - Report test results honestly. If a test fails, is flaky or could not be run (missing
   dependency, environment limit), say so explicitly; never claim a change is tested
   without running the tests.
+- Sentinel with hostnames: `tests/sentinel/tests/12-hostname-ip-change.tcl` changes
+  what a hostname resolves to by running the instances with a private `/etc/hosts`
+  (`unshare --user --mount` and `mount --bind`, through `::exec_prefix` in
+  `tests/instances.tcl`). It is skipped, with a message, where unprivileged user
+  namespaces or the `mount` command are missing (for example Ubuntu 24.04 runners
+  with AppArmor's `apparmor_restrict_unprivileged_userns`): check that it ran.
 
 ## Code style and conventions
 
