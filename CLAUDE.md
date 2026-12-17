@@ -6,6 +6,12 @@ KeyDB is a high-performance, multithreaded fork of Redis, written mostly in C an
 (`src/`), with a Tcl-based test suite (`tests/`). It is an open-source project hosted on
 GitHub: every change should be easy to review, well tested, and consistent with existing code.
 
+This repository is iDAKTO's fork of KeyDB (`github.com/iDAKTO/KeyDB`). KeyDB is based on
+Redis 6.2.6; Snap Inc., its previous owner, has not maintained it since March 2024, and
+iDAKTO took over maintenance for use in its products (see "Project Support" in
+`README.md`). There is no upstream to sync with anymore: fixes are written here or ported
+from other projects under the rules of [Licensing and provenance](#licensing-and-provenance).
+
 ## Hard rules
 
 These rules are mandatory and override any default behavior.
@@ -236,8 +242,12 @@ Testing practice:
 
 ## Licensing and provenance
 
-KeyDB is BSD-3-Clause (`COPYING`): write all new code under BSD-3 unless the
-maintainers decide otherwise, and keep every existing copyright notice.
+KeyDB is BSD-3-Clause (`COPYING`), and the README announces that the fork stays under
+BSD-3: write all new code under BSD-3 unless the maintainers decide otherwise. Keep
+every existing copyright notice. Do not use the names of Redis, Snap Inc. or other
+contributors to endorse the fork, and do not present it as the official successor of
+KeyDB: "KeyDB" is reported as a trademark registered by Snap Inc. (to be confirmed), so
+ask the maintainers before naming any new artifact or product "KeyDB".
 
 Porting code from another project (backports):
 
@@ -396,6 +406,12 @@ Update this list when one is fixed or found.
 - `unit/violations` is not in `::all_tests`: it checks 2-4 GB values and needs about
   10 GB of memory. Run it by hand (`./runtest --single unit/violations`) after a
   change to length handling.
+- Not yet shipped with the binaries: the notices of third-party code embedded in `src/`
+  (lzf, crc64, mt19937-64, pqsort, siphash...) and of the Lua libraries in
+  `deps/lua/src` (cjson, cmsgpack, bit, struct), all BSD/MIT with their notices in the
+  sources.
+- The source still references Snap-run domains: `api.keydb.dev` (MOTD, enabled by
+  default outside the Docker images) and `docs.keydb.dev`.
 - Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
   (5c4246b554d9), so a client cannot grow memory with subscriptions past `maxmemory`.
   Valkey 7.2 does not, and with it a Sentinel cannot subscribe to the hello channel
