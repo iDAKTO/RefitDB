@@ -113,6 +113,14 @@ proc wait_for_ofs_sync {r1 r2} {
     $r2 lfence
 }
 
+proc wait_for_blocked_client {} {
+    wait_for_condition 50 100 {
+        [s blocked_clients] ne 0
+    } else {
+        fail "no blocked clients"
+    }
+}
+
 proc wait_done_loading r {
     wait_for_condition 50 100 {
         [catch {$r ping} e] == 0
@@ -580,6 +588,44 @@ proc get_child_pid {idx} {
     close $fd
 
     return $child_pid
+}
+
+# SIGSTOP stops a process asynchronously: each of its threads stops on its own,
+# so a test that acts right after the signal can still see the process run.
+# On Linux, wait until every thread of the process is stopped; elsewhere, fall
+# back to the state ps reports for the process.
+proc process_is_paused pid {
+    if {[file isdirectory /proc/$pid/task]} {
+        foreach task [glob -nocomplain -directory /proc/$pid/task *] {
+            # The thread may have exited since glob listed it.
+            if {[catch {
+                set fd [open $task/stat]
+                set stat [read $fd]
+                close $fd
+            }]} continue
+            # The state follows the command name, which is in parentheses.
+            set state [lindex [string range $stat [expr {[string last ")" $stat] + 2}] end] 0]
+            if {$state ne {T}} {
+                return 0
+            }
+        }
+        return 1
+    }
+    return [string match {*T*} [lindex [exec ps j $pid] 16]]
+}
+
+proc pause_process pid {
+    exec kill -SIGSTOP $pid
+    wait_for_condition 50 100 {
+        [process_is_paused $pid]
+    } else {
+        puts [exec ps j $pid]
+        fail "process didn't stop"
+    }
+}
+
+proc resume_process pid {
+    exec kill -SIGCONT $pid
 }
 
 proc cmdrstat {cmd r} {

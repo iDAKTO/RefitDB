@@ -3,6 +3,8 @@
 uname_S:= $(shell sh -c 'uname -s 2>/dev/null || echo not')
 uname_M := $(shell sh -c 'uname -m 2>/dev/null || echo not')
 
+LUA_COVERAGE?=no
+
 CCCOLOR="\033[34m"
 LINKCOLOR="\033[34;1m"
 SRCCOLOR="\033[33m"
@@ -84,6 +86,11 @@ endif
 
 LUA_CFLAGS+= -O2 -Wall -DLUA_ANSI -DENABLE_CJSON_GLOBAL -DREDIS_STATIC='' -DLUA_USE_MKSTEMP $(CFLAGS)
 LUA_LDFLAGS+= $(LDFLAGS)
+ifeq ($(LUA_COVERAGE),yes)
+	LUA_CFLAGS += -fprofile-arcs -ftest-coverage
+	LUA_LDFLAGS += -fprofile-arcs -ftest-coverage
+endif
+
 # lua's Makefile defines AR="ar rcu", which is unusual, and makes it more
 # challenging to cross-compile lua (and redis).  These defines make it easier
 # to fit redis into cross-compilation environments, which typically set AR.
@@ -106,12 +113,16 @@ jemalloc: .make-prerequisites
 
 .PHONY: jemalloc
 
+# RocksDB 7.9.2 relies on <cstdint> being included transitively, which is
+# no longer the case with GCC 13 and later.
+ROCKSDB_MAKE_FLAGS = EXTRA_CXXFLAGS="-include cstdint"
+
 rocksdb: .make-prerequisites
 	@printf '%b %b\n' $(MAKECOLOR)MAKE$(ENDCOLOR) $(BINCOLOR)$@$(ENDCOLOR)
 ifeq ($(uname_M),x86_64)
-	cd rocksdb && CFLAGS=-Wno-error PORTABLE=1 USE_SSE=1 FORCE_SSE42=1 $(MAKE) static_lib
+	cd rocksdb && CFLAGS=-Wno-error PORTABLE=1 USE_SSE=1 FORCE_SSE42=1 $(MAKE) static_lib $(ROCKSDB_MAKE_FLAGS)
 else
-	cd rocksdb && PORTABLE=1 $(MAKE) static_lib
+	cd rocksdb && PORTABLE=1 $(MAKE) static_lib $(ROCKSDB_MAKE_FLAGS)
 endif
 
 .PHONY: rocksdb

@@ -122,9 +122,17 @@ start_server {tags {"tls"} overrides {tls-rotation yes}} {
             set rd [redis [srv 0 host] $srv_port 0 1]
             $rd PING
 
+            # With several server threads, the other threads release the old
+            # listening socket asynchronously, so binding the same port again
+            # may fail until they are done: retry until it succeeds.
+
             # TCP
             $rd CONFIG SET tls-port 0
-            $rd CONFIG SET port $srv_port
+            wait_for_condition 50 100 {
+                [catch {$rd CONFIG SET port $srv_port}] == 0
+            } else {
+                fail "Unable to listen on the TCP port after disabling TLS"
+            }
             $rd close
 
             set rd [redis [srv 0 host] $srv_port 0 0]
@@ -132,7 +140,11 @@ start_server {tags {"tls"} overrides {tls-rotation yes}} {
 
             # TLS
             $rd CONFIG SET port 0
-            $rd CONFIG SET tls-port $srv_port
+            wait_for_condition 50 100 {
+                [catch {$rd CONFIG SET tls-port $srv_port}] == 0
+            } else {
+                fail "Unable to listen on the TLS port after disabling TCP"
+            }
             $rd close
 
             set rd [redis [srv 0 host] $srv_port 0 1]

@@ -1,11 +1,3 @@
-proc wait_for_blocked_client {} {
-    wait_for_condition 50 100 {
-        [s blocked_clients] ne 0
-    } else {
-        fail "no blocked clients"
-    }
-}
-
 # Setting server-threads to 2 is really single threaded because test mode is enabled (no client allocated to thread 1)
 # We do this because of the large numbers of nonblocking clients in this tests and the client races that causes
 start_server {

@@ -197,7 +197,7 @@ proc test_slave_buffers {test_name cmd_count payload_len limit_memory pipeline} 
 
             # put the slave to sleep
             set rd_slave [redis_deferring_client]
-            exec kill -SIGSTOP $slave_pid
+            pause_process $slave_pid
 
             # send some 10mb worth of commands that don't increase the memory usage
             if {$pipeline == 1} {
@@ -237,7 +237,7 @@ proc test_slave_buffers {test_name cmd_count payload_len limit_memory pipeline} 
 
         }
         # unfreeze slave process (after the 'test' succeeded or failed, but before we attempt to terminate the server
-        exec kill -SIGCONT $slave_pid
+        resume_process $slave_pid
         }
     }
 }
@@ -251,6 +251,77 @@ test_slave_buffers {slave buffer are counted correctly} 1000000 10 0 1
 # test that slave buffer don't induce eviction
 # test again with fewer (and bigger) commands without pipeline, but with eviction
 test_slave_buffers "replica buffer don't induce eviction" 100000 100 1 0
+
+# freeMemoryGetNotCountedMemory() reads every replica's output buffer while
+# other threads may be appending to it, so it must hold each replica's lock.
+# Exercise it (through INFO memory, CONFIG SET maxmemory and eviction) while
+# writes from several threads fill the buffer of a paused replica.
+start_server {tags {"maxmemory repl"} overrides {server-threads 4}} {
+    start_server {overrides {server-threads 4}} {
+        set replica [srv 0 client]
+        set replica_pid [srv 0 pid]
+        set master [srv -1 client]
+        set master_host [srv -1 host]
+        set master_port [srv -1 port]
+
+        test {Not counted memory is computed safely with replicas and multiple threads} {
+            $master config set maxmemory-policy allkeys-random
+            $master config set client-output-buffer-limit "replica 0 0 0"
+            $replica replicaof $master_host $master_port
+            wait_for_condition 50 100 {
+                [s 0 master_link_status] eq {up}
+            } else {
+                fail "Replication not started."
+            }
+
+            for {set j 0} {$j < 200} {incr j} {
+                $master setrange "key:$j" 10000 x
+            }
+            set used [s -1 used_memory]
+            set not_counted [s -1 mem_not_counted_for_evict]
+            set limit [expr {$used - $not_counted + 512*1024}]
+            $master config set maxmemory $limit
+
+            set clients {}
+            for {set i 0} {$i < 4} {incr i} {
+                lappend clients [redis_deferring_client -1]
+            }
+
+            # Keep the replica's output buffer growing while we write.
+            pause_process $replica_pid
+            set sent 0
+            set payload [string repeat A 1000]
+            for {set batch 0} {$batch < 10} {incr batch} {
+                foreach rd $clients {
+                    for {set k 0} {$k < 500} {incr k} {
+                        $rd setrange "key:[randomInt 1000]" 0 $payload
+                    }
+                }
+                incr sent 500
+                # Both paths call freeMemoryGetNotCountedMemory().
+                $master info memory
+                $master config set maxmemory $limit
+            }
+            foreach rd $clients {
+                for {set k 0} {$k < $sent} {incr k} {
+                    catch {$rd read}
+                }
+                $rd close
+            }
+
+            # An unprotected read can underflow the unsigned counter.
+            set not_counted [s -1 mem_not_counted_for_evict]
+            assert {$not_counted < 1024*1024*1024}
+            assert_equal {PONG} [$master ping]
+
+            resume_process $replica_pid
+            wait_for_ofs_sync $master $replica
+            assert_equal [$master debug digest] [$replica debug digest]
+        }
+        # Never leave the replica stopped, even if the test failed.
+        catch {exec kill -SIGCONT $replica_pid}
+    }
+}
 
 start_server {tags {"maxmemory"} overrides {server-threads 1}} {
     test {Don't rehash if used memory exceeds maxmemory after rehash} {

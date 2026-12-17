@@ -241,6 +241,45 @@ start_server {tags {"scripting"}} {
         set e
     } {*against a key*}
 
+    test {EVAL - Test table unpack with invalid indexes} {
+        catch {r eval { return {unpack({1,2,3}, -2, 2147483647)} } 0} e
+        assert_match {*too many results to unpack*} $e
+        catch {r eval { return {unpack({1,2,3}, 0, 2147483647)} } 0} e
+        assert_match {*too many results to unpack*} $e
+        catch {r eval { return {unpack({1,2,3}, -2147483648, -2)} } 0} e
+        assert_match {*too many results to unpack*} $e
+        set res [r eval { return {unpack({1,2,3}, -1, -2)} } 0]
+        assert_match {} $res
+        set res [r eval { return {unpack({1,2,3}, 1, -1)} } 0]
+        assert_match {} $res
+
+        # unpack with range -1 to 5, verify nil indexes
+        set res [r eval {
+             local function unpack_to_list(t, i, j)
+               local n, v = select('#', unpack(t, i, j)), {unpack(t, i, j)}
+               for i = 1, n do v[i] = v[i] or '_NIL_' end
+               v.n = n
+               return v
+             end
+
+            return unpack_to_list({1,2,3}, -1, 5)
+        } 0]
+        assert_match {_NIL_ _NIL_ 1 2 3 _NIL_ _NIL_} $res
+
+        # unpack with negative range, verify nil indexes
+        set res [r eval {
+             local function unpack_to_list(t, i, j)
+               local n, v = select('#', unpack(t, i, j)), {unpack(t, i, j)}
+               for i = 1, n do v[i] = v[i] or '_NIL_' end
+               v.n = n
+               return v
+             end
+
+            return unpack_to_list({1,2,3}, -2147483648, -2147483646)
+        } 0]
+        assert_match {_NIL_ _NIL_ _NIL_} $res
+    } {}
+
     test {EVAL - JSON numeric decoding} {
         # We must return the table as a string because otherwise
         # Redis converts floats to ints and we get 0 and 1023 instead
@@ -257,6 +296,66 @@ start_server {tags {"scripting"}} {
                 return {decoded.keya, decoded.keyb}
         } 0
     } {a b}
+
+    test {EVAL - JSON smoke test} {
+        r eval {
+            local some_map = {
+                s1="Some string",
+                n1=100,
+                a1={"Some","String","Array"},
+                nil1=nil,
+                b1=true,
+                b2=false}
+            local encoded = cjson.encode(some_map)
+            local decoded = cjson.decode(encoded)
+            assert(table.concat(some_map) == table.concat(decoded))
+
+            cjson.encode_keep_buffer(false)
+            encoded = cjson.encode(some_map)
+            decoded = cjson.decode(encoded)
+            assert(table.concat(some_map) == table.concat(decoded))
+
+            -- Table with numeric keys
+            local table1 = {one="one", [1]="one"}
+            encoded = cjson.encode(table1)
+            decoded = cjson.decode(encoded)
+            assert(decoded["one"] == table1["one"])
+            assert(decoded["1"] == table1[1])
+
+            -- Array
+            local array1 = {[1]="one", [2]="two"}
+            encoded = cjson.encode(array1)
+            decoded = cjson.decode(encoded)
+            assert(table.concat(array1) == table.concat(decoded))
+
+            -- Invalid keys
+            local invalid_map = {}
+            invalid_map[false] = "false"
+            local ok, encoded = pcall(cjson.encode, invalid_map)
+            assert(ok == false)
+
+            -- Max depth
+            cjson.encode_max_depth(1)
+            ok, encoded = pcall(cjson.encode, some_map)
+            assert(ok == false)
+
+            cjson.decode_max_depth(1)
+            ok, decoded = pcall(cjson.decode, '{"obj": {"array": [1,2,3,4]}}')
+            assert(ok == false)
+
+            -- Invalid numbers
+            ok, encoded = pcall(cjson.encode, {num1=0/0})
+            assert(ok == false)
+            cjson.encode_invalid_numbers(true)
+            ok, encoded = pcall(cjson.encode, {num1=0/0})
+            assert(ok == true)
+
+            -- Restore defaults
+            cjson.decode_max_depth(1000)
+            cjson.encode_max_depth(1000)
+            cjson.encode_invalid_numbers(false)
+        } 0
+    }
 
     test {EVAL - cmsgpack can pack double?} {
         r eval {local encoded = cmsgpack.pack(0.1)
@@ -277,6 +376,68 @@ start_server {tags {"scripting"}} {
                 return h
         } 0
     } {d3ffffff0000000000}
+
+    test {EVAL - cmsgpack pack/unpack smoke test} {
+        r eval {
+                local str_lt_32 = string.rep("x", 30)
+                local str_lt_255 = string.rep("x", 250)
+                local str_lt_65535 = string.rep("x", 65530)
+                local str_long = string.rep("x", 100000)
+                local array_lt_15 = {1, 2, 3, 4, 5}
+                local array_lt_65535 = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18}
+                local array_big = {}
+                for i=1, 100000 do
+                    array_big[i] = i
+                end
+                local map_lt_15 = {a=1, b=2}
+                local map_big = {}
+                for i=1, 100000 do
+                    map_big[tostring(i)] = i
+                end
+                local some_map = {
+                    s1=str_lt_32,
+                    s2=str_lt_255,
+                    s3=str_lt_65535,
+                    s4=str_long,
+                    d1=0.1,
+                    i1=1,
+                    i2=250,
+                    i3=65530,
+                    i4=100000,
+                    i5=2^40,
+                    i6=-1,
+                    i7=-120,
+                    i8=-32000,
+                    i9=-100000,
+                    i10=-3147483648,
+                    a1=array_lt_15,
+                    a2=array_lt_65535,
+                    a3=array_big,
+                    m1=map_lt_15,
+                    m2=map_big,
+                    b1=false,
+                    b2=true,
+                    n=nil
+                }
+                local encoded = cmsgpack.pack(some_map)
+                local decoded = cmsgpack.unpack(encoded)
+                assert(table.concat(some_map) == table.concat(decoded))
+                local offset, decoded_one = cmsgpack.unpack_one(encoded, 0)
+                assert(table.concat(some_map) == table.concat(decoded_one))
+                assert(offset == -1)
+
+                local encoded_multiple = cmsgpack.pack(str_lt_32, str_lt_255, str_lt_65535, str_long)
+                local offset, obj = cmsgpack.unpack_limit(encoded_multiple, 1, 0)
+                assert(obj == str_lt_32)
+                offset, obj = cmsgpack.unpack_limit(encoded_multiple, 1, offset)
+                assert(obj == str_lt_255)
+                offset, obj = cmsgpack.unpack_limit(encoded_multiple, 1, offset)
+                assert(obj == str_lt_65535)
+                offset, obj = cmsgpack.unpack_limit(encoded_multiple, 1, offset)
+                assert(obj == str_long)
+                assert(offset == -1)
+        } 0
+    }
 
     test {EVAL - cmsgpack can pack and unpack circular references?} {
         r eval {local a = {x=nil,y=5}
@@ -403,7 +564,13 @@ start_server {tags {"scripting"}} {
     test {Globals protection setting an undeclared global*} {
         catch {r eval {a=10} 0} e
         set e
-    } {*ERR*attempted to create global*}
+    } {ERR*Attempt to modify a readonly table*}
+
+    test {lua bit.tohex bug} {
+        set res [r eval {return bit.tohex(65535, -2147483648)} 0]
+        r ping
+        set res
+    } {0000FFFF}
 
     test {Test an example script DECR_IF_GT} {
         set decr_if_gt {
@@ -448,6 +615,7 @@ start_server {tags {"scripting"}} {
     }
 
     test {EVAL does not leak in the Lua stack} {
+        r script flush ;# reset Lua VM
         r set x 0
         # Use a non blocking client to speedup the loop.
         set rd [redis_deferring_client]
@@ -640,6 +808,314 @@ start_server {tags {"scripting"}} {
         set res [r eval {redis.setresp(2); return redis.call('hgetall', KEYS[1])} 1 hash]
         assert_equal $res $expected_list
     }
+
+    test "Try trick global protection 1" {
+        catch {
+            r eval {
+                setmetatable(_G, {})
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection 2" {
+        catch {
+            r eval {
+                local g = getmetatable(_G)
+                g.__index = {}
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection 3" {
+        catch {
+            r eval {
+                redis = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection 4" {
+        catch {
+            r eval {
+                _G = {}
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick global protection with rawset" {
+        catch {
+            r eval {
+                rawset(_G, 'a', 10)
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on redis table" {
+        catch {
+            r eval {
+                redis.call = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on keydb table" {
+        catch {
+            r eval {
+                keydb.call = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on json table" {
+        catch {
+            r eval {
+                cjson.encode = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on cmsgpack table" {
+        catch {
+            r eval {
+                cmsgpack.pack = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on bit table" {
+        catch {
+            r eval {
+                bit.lshift = function() return 1 end
+            } 0
+        } e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "Try trick readonly table on basic types metatable" {
+        # Run the following scripts for basic types. Either getmetatable()
+        # should return nil or the metatable must be readonly.
+        set scripts {
+            {getmetatable(nil).__index = function() return 1 end}
+            {getmetatable('').__index = function() return 1 end}
+            {getmetatable(123.222).__index = function() return 1 end}
+            {getmetatable(true).__index = function() return 1 end}
+            {getmetatable(function() return 1 end).__index = function() return 1 end}
+            {getmetatable(coroutine.create(function() return 1 end)).__index = function() return 1 end}
+        }
+
+        foreach code $scripts {
+            catch {r eval $code 0} e
+            assert {
+                [string match "*attempt to index a nil value*" $e] ||
+                [string match "*Attempt to modify a readonly table*" $e]
+            }
+        }
+    }
+
+    test "A script cannot change the string metatable for other scripts" {
+        catch {r eval {getmetatable('').__index.upper = function() return 'hacked' end} 0} e
+        assert_match {*Attempt to modify a readonly table*} $e
+        r eval {return string.upper('ok')} 0
+    } {OK}
+
+    test "Try trick readonly table on string and math tables" {
+        catch {r eval {string.len = function() return 1 end} 0} e1
+        catch {r eval {math.random = function() return 1 end} 0} e2
+        list $e1 $e2
+    } {{*Attempt to modify a readonly table*} {*Attempt to modify a readonly table*}}
+
+    test "Test loadfile are not available" {
+        catch {
+            r eval {
+                loadfile('some file')
+            } 0
+        } e
+        set _ $e
+    } {*Script attempted to access nonexistent global variable 'loadfile'*}
+
+    test "Test dofile are not available" {
+        catch {
+            r eval {
+                dofile('some file')
+            } 0
+        } e
+        set _ $e
+    } {*Script attempted to access nonexistent global variable 'dofile'*}
+
+    test "Test print is available to avoid breaking change" {
+        catch {
+            r eval {
+                print('some data')
+            } 0
+        } e
+        set _ $e
+    } {}
+
+    test "Test debug library is not available" {
+        catch {
+            r eval {
+                return debug.getinfo(1)
+            } 0
+        } e
+        set _ $e
+    } {*Script attempted to access nonexistent global variable 'debug'*}
+
+    test "A script cannot redefine the function of another script" {
+        r script flush
+        set sha [r script load {return 'original'}]
+        catch {r eval "f_$sha = function() return 'hacked' end" 0} e
+        assert_match {*Attempt to modify a readonly table*} $e
+        r evalsha $sha 0
+    } {original}
+
+    test "A script body cannot run code at compile time" {
+        r del x
+        catch {r eval {return 1 end redis.call('set', 'x', 'injected') function f() return 1} 0} e
+        assert_match {*Error compiling script*} $e
+        r get x
+    } {}
+
+    test "Scripts can still use KEYS, ARGV, redis and keydb after the protection" {
+        r del mykey
+        r eval {redis.call('set', KEYS[1], ARGV[1]); return keydb.call('get', KEYS[1])} 1 mykey myval
+    } {myval}
+
+    test {Script return recursive object} {
+        r readraw 1
+        set res [r eval {local a = {}; local b = {a}; a[1] = b; return a} 0]
+        # drain the response
+        while {true} {
+            if {$res == "-ERR reached lua stack limit"} {
+                break
+            }
+            assert_equal $res "*1"
+            set res [r read]
+        }
+        r readraw 0
+        # make sure the connection is still valid
+        assert_equal [r ping] {PONG}
+    }
+
+    test {Script check unpack with massive arguments} {
+        r del l
+        r eval {
+            local a = {}
+            for i=1,7999 do
+                a[i] = 1
+            end
+            return redis.call("lpush", "l", unpack(a))
+        } 0
+    } {7999}
+
+    test "Scripts can define and use local functions and tables" {
+        r eval {
+            local t = {}
+            local function add(a, b) return a + b end
+            t.x = add(1, 2)
+            setmetatable(t, {__index = function() return 0 end})
+            return {t.x, t.y, cjson.decode(cjson.encode({a = 1})).a, string.upper('ok')}
+        } 0
+    } {3 0 1 OK}
+}
+
+# Start a new server to test lua-enable-deprecated-api config
+foreach enabled {no yes} {
+start_server [subst {tags {"scripting"} overrides {lua-enable-deprecated-api $enabled}}] {
+    test "Test setfenv availability lua-enable-deprecated-api=$enabled" {
+        catch {
+            r eval {
+                local f = function() return 1 end
+                setfenv(f, {})
+                return 0
+            } 0
+        } e
+        if {$enabled} {
+            assert_equal $e 0
+        } else {
+            assert_match {*Script attempted to access nonexistent global variable 'setfenv'*} $e
+        }
+    }
+
+    test "Test getfenv availability lua-enable-deprecated-api=$enabled" {
+        catch {
+            r eval {
+                local f = function() return 1 end
+                getfenv(f)
+                return 0
+            } 0
+        } e
+        if {$enabled} {
+            assert_equal $e 0
+        } else {
+            assert_match {*Script attempted to access nonexistent global variable 'getfenv'*} $e
+        }
+    }
+
+    test "Test newproxy availability lua-enable-deprecated-api=$enabled" {
+        catch {
+            r eval {
+                getmetatable(newproxy(true)).__gc = function() return 1 end
+                return 0
+            } 0
+        } e
+        if {$enabled} {
+            assert_equal $e 0
+        } else {
+            assert_match {*Script attempted to access nonexistent global variable 'newproxy'*} $e
+        }
+    }
+
+    test "Basic types metatables stay readonly lua-enable-deprecated-api=$enabled" {
+        catch {r eval {getmetatable('').__index = {}} 0} e
+        set _ $e
+    } {*Attempt to modify a readonly table*}
+
+    test "lua-enable-deprecated-api cannot be changed at runtime" {
+        catch {r config set lua-enable-deprecated-api yes} e
+        set _ $e
+    } {*Unsupported CONFIG parameter*}
+}
+}
+
+# The finalizer test needs newproxy, a deprecated function.
+start_server {tags {"scripting"} overrides {lua-enable-deprecated-api yes}} {
+    test {SCRIPT FLUSH with pending userdata finalizers} {
+        # Leave userdata with __gc finalizers that allocate, while a GC
+        # cycle is in progress, then close the Lua state. The globals are
+        # read-only, so the userdata stay unreachable but not yet collected.
+        foreach mode {sync async} {
+            r eval {
+                collectgarbage('setpause', 100)
+                collectgarbage('setstepmul', 100)
+                local keep = {}
+                for i = 1, 200 do
+                    local p = newproxy(true)
+                    local data = {i, 'payload' .. i}
+                    getmetatable(p).__gc = function()
+                        local t = {}
+                        for j = 1, 100 do t[j] = data[2] .. j end
+                    end
+                    if i % 2 == 0 then keep[i] = p end
+                end
+                local junk = {}
+                for i = 1, 100000 do junk[i % 1000] = {i, 'junk' .. i} end
+                return 1
+            } 0
+            r script flush $mode
+            assert_equal 2 [r eval {return 1+1} 0]
+        }
+        r ping
+    } {PONG}
+
 }
 
 # Start a new server since the last test in this stanza will kill the
@@ -963,6 +1439,59 @@ start_server {tags {"scripting repl"}} {
     }
 }
 
+# start a new server to test the large-memory tests
+start_server {tags {"scripting external:skip large-memory"}} {
+    test {EVAL - Test long escape sequences for strings} {
+        r eval {
+            -- Generate 1gb '==...==' separator
+            local s = string.rep('=', 1024 * 1024)
+            local t = {} for i=1,1024 do t[i] = s end
+            local sep = table.concat(t)
+            collectgarbage('collect')
+
+            local code = table.concat({'return [',sep,'[x]',sep,']'})
+            collectgarbage('collect')
+
+            -- Load the code and run it. Script will return the string length.
+            -- Escape sequence: [=....=[ to ]=...=] will be ignored
+            -- Actual string is a single character: 'x'. Script will return 1
+            local func = loadstring(code)
+            return #func()
+        } 0
+    } {1}
+
+    test {EVAL - cjson can decode a string larger than 2GB} {
+        # The decoder used int positions, which overflow past 2GB.
+        r eval {
+            local s = string.rep('a', 1024 * 1024)
+            local t = {'"'} for i = 1, 2049 do t[#t+1] = s end t[#t+1] = '"'
+            local json = table.concat(t)
+            t = nil s = nil
+            collectgarbage('collect')
+            local d = cjson.decode(json)
+            return {#json, #d}
+        } 0
+    } {2148532226 2148532224}
+
+    test {EVAL - Lua can parse string with too many new lines} {
+        # Create a long string consisting only of newline characters. When Lua
+        # fails to parse a string, it typically includes a snippet like
+        # "... near ..." in the error message to indicate the last recognizable
+        # token. In this test, since the input contains only newlines, there
+        # should be no identifiable token, so the error message should contain
+        # only the actual error, without a near clause.
+
+        r eval {
+           local s = string.rep('\n', 1024 * 1024)
+           local t = {} for i=1,2048 do t[#t+1] = s end
+           local lines = table.concat(t)
+           local fn, err = loadstring(lines)
+           return err
+        } 0
+    } {*chunk has too many lines}
+}
+
+
 start_server {tags {"scripting"}} {
     r script debug sync
     r eval {return 'hello'} 0
@@ -981,5 +1510,197 @@ start_server {tags {"scripting needs:debug external:skip"}} {
         assert_match {*Unknown Redis Lua debugger command*} $e
         catch {r '\0hello\0'} e
         assert_match {*Unknown Redis Lua debugger command*} $e
+    }
+}
+
+
+start_server {tags {"scripting external:skip"}} {
+    test {SCRIPT DEBUG on one client does not debug scripts of other clients} {
+        set rd [redis_deferring_client]
+        $rd script debug yes
+        assert_equal OK [$rd read]
+
+        assert_equal ok [r eval {local a = 'ok' return a} 0]
+
+        # The debugging client got no debugger output from that script.
+        $rd ping
+        assert_equal PONG [$rd read]
+        $rd close
+    }
+
+    test {redis.breakpoint() returns false in a script of a client that is not debugging} {
+        set rd [redis_deferring_client]
+        $rd script debug yes
+        assert_equal OK [$rd read]
+
+        assert_equal false [r eval {return tostring(redis.breakpoint())} 0]
+
+        # The debugging client got no debugger output from that script.
+        $rd ping
+        assert_equal PONG [$rd read]
+        $rd close
+    }
+
+    test {A debugging session talks to the client that runs the script} {
+        set rd1 [redis_deferring_client]
+        set rd2 [redis_deferring_client]
+        $rd1 script debug yes
+        assert_equal OK [$rd1 read]
+        $rd2 script debug yes
+        assert_equal OK [$rd2 read]
+
+        # Read without blocking, so the test fails instead of hanging if the
+        # session talks to the other client.
+        $rd1 eval {return 'hello'} 0
+        set ch [$rd1 channel]
+        fconfigure $ch -blocking 0
+        set buf ""
+        wait_for_condition 50 100 {
+            [string match {*Stopped at*} [append buf [read $ch]]]
+        } else {
+            fconfigure $ch -blocking 1
+            $rd1 close
+            $rd2 close
+            fail "The debugging session did not talk to the client that ran EVAL"
+        }
+        fconfigure $ch -blocking 1
+        $rd1 close
+
+        $rd2 ping
+        assert_equal PONG [$rd2 read]
+        $rd2 close
+    }
+
+    test {A second debugging client gets a working session after the first session ends} {
+        set rd1 [redis_deferring_client]
+        set rd2 [redis_deferring_client]
+        $rd1 script debug yes
+        assert_equal OK [$rd1 read]
+        $rd2 script debug yes
+        assert_equal OK [$rd2 read]
+
+        # The first client runs a session and ends it.
+        $rd1 eval {return 'hello'} 0
+        set ch [$rd1 channel]
+        fconfigure $ch -blocking 0
+        set buf ""
+        wait_for_condition 50 100 {
+            [string match {*Stopped at*} [append buf [read $ch]]]
+        } else {
+            fconfigure $ch -blocking 1
+            $rd1 close
+            $rd2 close
+            fail "The first client's session did not stop"
+        }
+        fconfigure $ch -blocking 1
+        $rd1 close
+
+        # The second client's session must still stop and accept commands.
+        $rd2 eval {return 'hello2'} 0
+        set ch [$rd2 channel]
+        fconfigure $ch -blocking 0
+        set buf ""
+        wait_for_condition 50 100 {
+            [string match {*Stopped at*} [append buf [read $ch]]]
+        } else {
+            fconfigure $ch -blocking 1
+            $rd2 close
+            fail "The second client's session did not stop: [string map {"\r\n" " "} $buf]"
+        }
+        $rd2 continue
+        wait_for_condition 50 100 {
+            [string match {*<endsession>*} [append buf [read $ch]]]
+        } else {
+            fconfigure $ch -blocking 1
+            $rd2 close
+            fail "The second client's session did not finish: [string map {"\r\n" " "} $buf]"
+        }
+        fconfigure $ch -blocking 1
+        assert_no_match {*Unknown Redis Lua debugger command*} $buf
+        $rd2 close
+    }
+
+    test {A debugging session starts at the default maxlen even after another client lowered it} {
+        set longval [string repeat x 120]
+
+        # Arm the debugger on the victim client first, so it does not reset
+        # maxlen again at its own SCRIPT DEBUG.
+        set rd2 [redis_deferring_client]
+        $rd2 script debug yes
+        assert_equal OK [$rd2 read]
+
+        # Another client runs a SYNC session, which shares the in-process
+        # debugger state, and lowers maxlen to 60.
+        set rd1 [redis_client]
+        $rd1 script debug sync
+        assert_match {*Stopped at 1*} [$rd1 eval {return 1} 0]
+        assert_match {*truncated at 60*} [$rd1 maxlen 60]
+        $rd1 close
+
+        # The victim's ARGV dump must be printed in full.
+        $rd2 eval {return 1} 1 k $longval
+        set ch [$rd2 channel]
+        fconfigure $ch -blocking 0
+        set buf ""
+        wait_for_condition 50 100 {
+            [string match {*Stopped at*} [append buf [read $ch]]]
+        } else {
+            fconfigure $ch -blocking 1
+            $rd2 close
+            fail "the victim session did not stop: [string map {"\r\n" " "} $buf]"
+        }
+        $rd2 print ARGV
+        set buf ""
+        wait_for_condition 50 100 {
+            [string match "*$longval*" [append buf [read $ch]]]
+        } else {
+            fconfigure $ch -blocking 1
+            $rd2 close
+            fail "the victim's ARGV was trimmed, maxlen carried over from another client's session"
+        }
+        $rd2 continue
+        fconfigure $ch -blocking 1
+        $rd2 close
+    }
+    test {A forked debugging session works after the client that enabled debugging disconnects} {
+        set rd1 [redis_deferring_client]
+        set rd2 [redis_deferring_client]
+        $rd1 script debug yes
+        assert_equal OK [$rd1 read]
+        $rd2 script debug yes
+        assert_equal OK [$rd2 read]
+
+        # Close the enabling client before the session starts.
+        $rd2 close
+
+        $rd1 eval {return 'hello'} 0
+        assert_match {*Stopped at*} [$rd1 read]
+        $rd1 write "*1\r\n\$8\r\ncontinue\r\n"
+        $rd1 flush
+        assert_equal {<endsession>} [$rd1 read]
+        assert_equal hello [$rd1 read]
+        $rd1 close
+    }
+
+    test {A sync debugging session works after the client that enabled debugging disconnects} {
+        set rd1 [redis_deferring_client]
+        set rd2 [redis_deferring_client]
+        $rd1 script debug sync
+        assert_equal OK [$rd1 read]
+        $rd2 script debug yes
+        assert_equal OK [$rd2 read]
+
+        # Close the enabling client before the session starts: a sync session
+        # runs in the server process, which must not use its connection.
+        $rd2 close
+
+        $rd1 eval {return 'hello'} 0
+        assert_match {*Stopped at*} [$rd1 read]
+        $rd1 write "*1\r\n\$8\r\ncontinue\r\n"
+        $rd1 flush
+        assert_equal {<endsession>} [$rd1 read]
+        assert_equal hello [$rd1 read]
+        $rd1 close
+        assert_equal PONG [r ping]
     }
 }

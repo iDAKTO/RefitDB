@@ -2068,6 +2068,29 @@ const char *sentinelHandleConfiguration(char **argv, int argc) {
  * (the configured masters) but also in order to retain the state of
  * Sentinel across restarts: config epoch of masters, associated slaves
  * and sentinel instances, and so forth. */
+/* Return true if the config parser (sdssplitargs) would not read 's' back as
+ * a single argument: it is empty, or it holds whitespace, quotes, a backslash
+ * or a non-printable byte. */
+static int sentinelConfigArgNeedsQuotes(const char *s, size_t len) {
+    if (len == 0) return 1;
+    for (size_t i = 0; i < len; i++) {
+        unsigned char ch = (unsigned char)s[i];
+        if (!isprint(ch) || isspace(ch) || ch == '"' || ch == '\'' || ch == '\\') return 1;
+    }
+    return 0;
+}
+
+/* Append the announced address to a config line, quoted only when the config
+ * parser would not read it back as one argument, so that an untouched config
+ * still rewrites line for line. */
+static sds sentinelCatAnnounceAddr(sds line, const sentinelAddr *a) {
+    const char *addr = announceSentinelAddr(a);
+    size_t len = strlen(addr);
+
+    if (sentinelConfigArgNeedsQuotes(addr, len)) return sdscatrepr(line, addr, len);
+    return sdscatlen(line, addr, len);
+}
+
 void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
     dictIterator *di, *di2;
     dictEntry *de;
@@ -2107,9 +2130,9 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
         /* sentinel monitor */
         master = (sentinelRedisInstance*)dictGetVal(de);
         master_addr = sentinelGetCurrentMasterAddress(master);
-        line = sdscatprintf(sdsempty(),"sentinel monitor %s %s %d %d",
-            master->name, announceSentinelAddr(master_addr), master_addr->port,
-            master->quorum);
+        line = sdscatprintf(sdsempty(), "sentinel monitor %s ", master->name);
+        line = sentinelCatAnnounceAddr(line, master_addr);
+        line = sdscatprintf(line, " %d %d", master_addr->port, master->quorum);
         rewriteConfigRewriteLine(state,"sentinel monitor",line,1);
         /* rewriteConfigMarkAsProcessed is handled after the loop */
 
@@ -2144,8 +2167,8 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
         /* sentinel notification-script */
         if (master->notification_script) {
             line = sdscatprintf(sdsempty(),
-                "sentinel notification-script %s %s",
-                master->name, master->notification_script);
+                "sentinel notification-script %s ", master->name);
+            line = sdscatrepr(line, master->notification_script, strlen(master->notification_script));
             rewriteConfigRewriteLine(state,"sentinel notification-script",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
@@ -2153,8 +2176,8 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
         /* sentinel client-reconfig-script */
         if (master->client_reconfig_script) {
             line = sdscatprintf(sdsempty(),
-                "sentinel client-reconfig-script %s %s",
-                master->name, master->client_reconfig_script);
+                "sentinel client-reconfig-script %s ", master->name);
+            line = sdscatrepr(line, master->client_reconfig_script, strlen(master->client_reconfig_script));
             rewriteConfigRewriteLine(state,"sentinel client-reconfig-script",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
@@ -2162,24 +2185,24 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
         /* sentinel auth-pass & auth-user */
         if (master->auth_pass) {
             line = sdscatprintf(sdsempty(),
-                "sentinel auth-pass %s %s",
-                master->name, master->auth_pass);
+                "sentinel auth-pass %s ", master->name);
+            line = sdscatrepr(line, master->auth_pass, strlen(master->auth_pass));
             rewriteConfigRewriteLine(state,"sentinel auth-pass",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
 
         if (master->auth_user) {
             line = sdscatprintf(sdsempty(),
-                "sentinel auth-user %s %s",
-                master->name, master->auth_user);
+                "sentinel auth-user %s ", master->name);
+            line = sdscatrepr(line, master->auth_user, strlen(master->auth_user));
             rewriteConfigRewriteLine(state,"sentinel auth-user",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
 
         if (master->auth_user) {
             line = sdscatprintf(sdsempty(),
-                "sentinel auth-user %s %s",
-                master->name, master->auth_user);
+                "sentinel auth-user %s ", master->name);
+            line = sdscatrepr(line, master->auth_user, strlen(master->auth_user));
             rewriteConfigRewriteLine(state,"sentinel",line,1);
         }
 
@@ -2213,9 +2236,9 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
              * we use the old master address instead. */
             if (sentinelAddrIsEqual(slave_addr,master_addr))
                 slave_addr = master->addr;
-            line = sdscatprintf(sdsempty(),
-                "sentinel known-replica %s %s %d",
-                master->name, announceSentinelAddr(slave_addr), slave_addr->port);
+            line = sdscatprintf(sdsempty(), "sentinel known-replica %s ", master->name);
+            line = sentinelCatAnnounceAddr(line, slave_addr);
+            line = sdscatprintf(line, " %d", slave_addr->port);
             rewriteConfigRewriteLine(state,"sentinel known-replica",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
@@ -2226,9 +2249,10 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
         while((de = dictNext(di2)) != NULL) {
             ri = (sentinelRedisInstance*)dictGetVal(de);
             if (ri->runid == NULL) continue;
-            line = sdscatprintf(sdsempty(),
-                "sentinel known-sentinel %s %s %d %s",
-                master->name, announceSentinelAddr(ri->addr), ri->addr->port, ri->runid);
+            line = sdscatprintf(sdsempty(), "sentinel known-sentinel %s ", master->name);
+            line = sentinelCatAnnounceAddr(line, ri->addr);
+            line = sdscatprintf(line, " %d ", ri->addr->port);
+            line = sdscatrepr(line, ri->runid, strlen(ri->runid));
             rewriteConfigRewriteLine(state,"sentinel known-sentinel",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
@@ -2240,8 +2264,10 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
             sds oldname = (sds)dictGetKey(de);
             sds newname = (sds)dictGetVal(de);
             line = sdscatprintf(sdsempty(),
-                "sentinel rename-command %s %s %s",
-                master->name, oldname, newname);
+                "sentinel rename-command %s ", master->name);
+            line = sdscatrepr(line, oldname, sdslen(oldname));
+            line = sdscatlen(line, " ", 1);
+            line = sdscatrepr(line, newname, sdslen(newname));
             rewriteConfigRewriteLine(state,"sentinel rename-command",line,1);
             /* rewriteConfigMarkAsProcessed is handled after the loop */
         }
@@ -2273,7 +2299,8 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
 
     /* sentinel sentinel-user. */
     if (sentinel.sentinel_auth_user) {
-        line = sdscatprintf(sdsempty(), "sentinel sentinel-user %s", sentinel.sentinel_auth_user);
+        line = sdsnew("sentinel sentinel-user ");
+        line = sdscatrepr(line, sentinel.sentinel_auth_user, strlen(sentinel.sentinel_auth_user));
         rewriteConfigRewriteLine(state,"sentinel sentinel-user",line,1);
     } else {
         rewriteConfigMarkAsProcessed(state,"sentinel sentinel-user");
@@ -2281,7 +2308,8 @@ void rewriteConfigSentinelOption(struct rewriteConfigState *state) {
 
     /* sentinel sentinel-pass. */
     if (sentinel.sentinel_auth_pass) {
-        line = sdscatprintf(sdsempty(), "sentinel sentinel-pass %s", sentinel.sentinel_auth_pass);
+        line = sdsnew("sentinel sentinel-pass ");
+        line = sdscatrepr(line, sentinel.sentinel_auth_pass, strlen(sentinel.sentinel_auth_pass));
         rewriteConfigRewriteLine(state,"sentinel sentinel-pass",line,1);
     } else {
         rewriteConfigMarkAsProcessed(state,"sentinel sentinel-pass");  
@@ -2851,12 +2879,32 @@ void sentinelPublishReplyCallback(redisAsyncContext *c, void *reply, void *privd
         ri->last_pub_time = mstime();
 }
 
-/* Process a hello message received via Pub/Sub in master or slave instance,
- * or sent directly to this sentinel via the (fake) PUBLISH command of Sentinel.
+/* Any client of a monitored instance that may PUBLISH to the hello channel can
+ * forge a hello there, so such a hello may only keep the current master address,
+ * or move a master that no longer looks sane to a slave we monitor that already
+ * reports itself as a master. Returns that slave, or NULL. */
+static sentinelRedisInstance *sentinelPubSubHelloNewMaster(sentinelRedisInstance *master, char *hostname, int port) {
+    if (sentinelMasterLooksSane(master)) return NULL;
+    sentinelRedisInstance *slave = sentinelRedisInstanceLookupSlave(master, hostname, port);
+    return slave && slave->role_reported == SRI_MASTER ? slave : NULL;
+}
+
+/* Process a hello message received via Pub/Sub in master or slave instance
+ * ('via_pubsub' is true), or sent directly to this sentinel via the (fake)
+ * PUBLISH command of Sentinel.
  *
  * If the master name specified in the message is not known, the message is
  * discarded. */
-void sentinelProcessHelloMessage(const char *hello, int hello_len) {
+/* A Sentinel run ID is CONFIG_RUN_ID_SIZE hex digits. */
+static int sentinelIsValidRunId(const char *runid) {
+    if (strlen(runid) != CONFIG_RUN_ID_SIZE) return 0;
+    for (int i = 0; i < CONFIG_RUN_ID_SIZE; i++) {
+        if (!isxdigit((unsigned char)runid[i])) return 0;
+    }
+    return 1;
+}
+
+void sentinelProcessHelloMessage(const char *hello, int hello_len, int via_pubsub) {
     /* Format is composed of 8 tokens:
      * 0=ip,1=port,2=runid,3=current_epoch,4=master_name,
      * 5=master_ip,6=master_port,7=master_config_epoch. */
@@ -2865,7 +2913,9 @@ void sentinelProcessHelloMessage(const char *hello, int hello_len) {
     char **token = sdssplitlen(hello, hello_len, ",", 1, &numtokens);
     sentinelRedisInstance *si, *master;
 
-    if (numtokens == 8) {
+    /* Any client allowed to PUBLISH on a monitored instance can forge a hello:
+     * a run ID that is not one would end up in sentinel.conf and events. */
+    if (numtokens == 8 && sentinelIsValidRunId(token[2])) {
         /* Obtain a reference to the master this hello message is about */
         master = sentinelGetMasterByName(token[4]);
         if (!master) goto cleanup; /* Unknown master, skip the message. */
@@ -2925,12 +2975,20 @@ void sentinelProcessHelloMessage(const char *hello, int hello_len) {
                 (unsigned long long) sentinel.current_epoch);
         }
 
-        /* Update master info if received configuration is newer. */
-        if (si && master->config_epoch < master_config_epoch) {
+        /* Update master info if received configuration is newer. The address in
+         * the hello is resolved only once, since another lookup of the same
+         * hostname may return a different address. */
+        int same_addr = 0;
+        sentinelRedisInstance *new_master = NULL;
+        if (si && master->config_epoch < master_config_epoch &&
+            ((same_addr = master_port == master->addr->port && sentinelAddrEqualsHostname(master->addr, token[5])) ||
+             !via_pubsub || (new_master = sentinelPubSubHelloNewMaster(master, token[5], master_port))))
+        {
             master->config_epoch = master_config_epoch;
-            if (master_port != master->addr->port ||
-                !sentinelAddrEqualsHostname(master->addr, token[5]))
-            {
+            if (!same_addr) {
+                /* After a Pub/Sub hello switch to the slave's own address, since
+                 * the hostname in the hello can resolve elsewhere later. */
+                char *hostname = new_master ? new_master->addr->hostname : token[5];
                 sentinelAddr *old_addr;
 
                 sentinelEvent(LL_WARNING,"+config-update-from",si,"%@");
@@ -2938,10 +2996,10 @@ void sentinelProcessHelloMessage(const char *hello, int hello_len) {
                     master,"%s %s %d %s %d",
                     master->name,
                     announceSentinelAddr(master->addr), master->addr->port,
-                    token[5], master_port);
+                    new_master ? announceSentinelAddr(new_master->addr) : token[5], master_port);
 
                 old_addr = dupSentinelAddr(master->addr);
-                sentinelResetMasterAndChangeAddress(master, token[5], master_port);
+                sentinelResetMasterAndChangeAddress(master, hostname, master_port);
                 sentinelCallClientReconfScript(master,
                     SENTINEL_OBSERVER,"start",
                     old_addr,master->addr);
@@ -2985,7 +3043,7 @@ void sentinelReceiveHelloMessages(redisAsyncContext *c, void *reply, void *privd
     /* We are not interested in meeting ourselves */
     if (strstr(r->element[2]->str,sentinel.myid) != NULL) return;
 
-    sentinelProcessHelloMessage(r->element[2]->str, r->element[2]->len);
+    sentinelProcessHelloMessage(r->element[2]->str, r->element[2]->len, 1);
 }
 
 /* Send a "Hello" message via Pub/Sub to the specified 'ri' Redis
@@ -3164,12 +3222,36 @@ void sentinelSendPeriodicCommands(sentinelRedisInstance *ri) {
 
 /* =========================== SENTINEL command ============================= */
 
+static int containsControlChars(const char *s, size_t len) {
+    for (size_t i = 0; i < len; i++) {
+        unsigned char ch = (unsigned char)s[i];
+        if (ch <= 0x1F || ch == 0x7F) return 1;
+    }
+    return 0;
+}
+
+/* Validate that arguments starting from 'first_arg' contain no control
+ * characters, which could inject lines in sentinel.conf. Returns C_OK if all
+ * arguments are clean, or C_ERR after sending an error reply. */
+static int sentinelValidateArgs(client *c, int first_arg, const char *cmd) {
+    for (int i = first_arg; i < c->argc; i++) {
+        sds arg = szFromObj(c->argv[i]);
+        if (containsControlChars(arg, sdslen(arg))) {
+            addReplyErrorFormat(c, "Invalid argument at index %d for %s: control characters are not allowed", i, cmd);
+            return C_ERR;
+        }
+    }
+    return C_OK;
+}
+
 /* SENTINEL CONFIG SET <option> */
 void sentinelConfigSetCommand(client *c) {
     robj *o = c->argv[3];
     robj *val = c->argv[4];
     long long numval;
     int drop_conns = 0;
+
+    if (sentinelValidateArgs(c, 3, "SENTINEL CONFIG SET") == C_ERR) return;
 
     if (!strcasecmp(szFromObj(o), "resolve-hostnames")) {
         if ((numval = yesnotoi(szFromObj(val))) == -1) goto badfmt;
@@ -3720,6 +3802,7 @@ NULL
         char ip[NET_IP_STR_LEN];
 
         if (c->argc != 6) goto numargserr;
+        if (sentinelValidateArgs(c, 2, "SENTINEL MONITOR") == C_ERR) return;
         if (getLongFromObjectOrReply(c,c->argv[5],&quorum,"Invalid quorum")
             != C_OK) return;
         if (getLongFromObjectOrReply(c,c->argv[4],&port,"Invalid port")
@@ -4007,6 +4090,8 @@ void sentinelSetCommand(client *c) {
     if ((ri = sentinelGetMasterByNameOrReplyError(c,c->argv[2]))
         == NULL) return;
 
+    if (sentinelValidateArgs(c, 3, "SENTINEL SET") == C_ERR) return;
+
     /* Process option - value pairs. */
     for (j = 3; j < c->argc; j++) {
         int moreargs = (c->argc-1) - j;
@@ -4170,7 +4255,7 @@ void sentinelPublishCommand(client *c) {
         addReplyError(c, "Only HELLO messages are accepted by Sentinel instances.");
         return;
     }
-    sentinelProcessHelloMessage(szFromObj(c->argv[2]),sdslen(szFromObj(c->argv[2])));
+    sentinelProcessHelloMessage(szFromObj(c->argv[2]),sdslen(szFromObj(c->argv[2])),0);
     addReplyLongLong(c,1);
 }
 

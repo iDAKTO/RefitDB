@@ -36,14 +36,15 @@ if {$system_supported} {
 
     # Valgrind will complain that the process terminated by a signal, skip it.
     if {!$::valgrind} {
+        # The crash memory test only delays the end of the report, so skip it.
         set server_path [tmpdir server1.log]
-        start_server [list overrides [list dir $server_path]] {
+        start_server [list overrides [list dir $server_path crash-memcheck-enabled no]] {
             test "Crash report generated on SIGABRT" {
                 set pid [s process_id]
                 exec kill -SIGABRT $pid
                 set pattern "*STACK TRACE*"
-                set result [exec tail -1000 < [srv 0 stdout]]
-                assert {[string match $pattern $result]}
+                set res [wait_for_log_messages 0 \"$pattern\" 0 50 100]
+                if {$::verbose} { puts $res }
             }
         }
     }

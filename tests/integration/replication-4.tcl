@@ -72,7 +72,7 @@ start_server {tags {"repl"}} {
             $master config set min-slaves-max-lag 2
             $master config set min-slaves-to-write 1
             assert {[$master set foo bar] eq {OK}}
-            exec kill -SIGSTOP [srv 0 pid]
+            pause_process [srv 0 pid]
             wait_for_condition 100 100 {
                 [catch {$master set foo bar}] != 0
             } else {
@@ -80,7 +80,7 @@ start_server {tags {"repl"}} {
             }
             catch {$master set foo bar} err
             assert_match {NOREPLICAS*} $err
-            exec kill -SIGCONT [srv 0 pid]
+            resume_process [srv 0 pid]
         }
     }
 }

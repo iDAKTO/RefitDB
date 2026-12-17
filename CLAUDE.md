@@ -117,6 +117,21 @@ make KEYDB_CFLAGS='-Werror' KEYDB_CXXFLAGS='-Werror' -j$(nproc)   # as in CI
 make distclean                                    # full clean, including deps
 ```
 
+AddressSanitizer build, to confirm a memory bug (the Makefile has no `SANITIZER`
+option; build in a separate worktree to keep the normal build, and run the tests with
+`ASAN_OPTIONS=detect_leaks=0`; reports land in the servers' `stderr` under
+`tests/tmp/`):
+
+```sh
+make MALLOC=libc OPTIMIZATION=-O1 -j$(nproc) \
+    KEYDB_CFLAGS='-fsanitize=address -fno-omit-frame-pointer -g' \
+    KEYDB_CXXFLAGS='-fsanitize=address -fno-omit-frame-pointer -g' \
+    KEYDB_LDFLAGS='-fsanitize=address'
+```
+
+FLASH builds (`ENABLE_FLASH=yes`): RocksDB 7.9.2 needs `-include cstdint` with GCC 13+,
+passed through its `EXTRA_CXXFLAGS` in `deps/Makefile`. Do not remove it.
+
 CI (`.github/workflows/ci.yml`) builds with `-Werror`: new code must compile without
 warnings. Build dependencies on Debian/Ubuntu are listed in the CI workflow.
 
@@ -134,6 +149,10 @@ warnings. Build dependencies on Debian/Ubuntu are listed in the CI workflow.
 ```
 
 TLS tests need `./utils/gen-test-certs.sh` first, a `BUILD_TLS=yes` build, and `tcl-tls`.
+
+`--only` takes the exact test name, not a pattern: `--only "*cmsgpack*"` silently skips
+every test. The test name is used as the glob pattern (`lsearch` in
+`tests/support/test.tcl`), so a name containing `[`, `*` or `?` may not match either.
 
 Where to put tests:
 
@@ -154,6 +173,12 @@ Testing practice:
   replication).
 - Keep tests deterministic: avoid fixed `after` sleeps when `wait_for_condition` can be
   used, and clean up any state you create.
+- Stop and resume a server with `pause_process` / `resume_process`
+  (`tests/support/util.tcl`), never a bare `exec kill -SIGSTOP`: SIGSTOP is
+  asynchronous, and a multithreaded server can keep running for a moment after it.
+- To reproduce a failure seen only in the full suite, rerun its file in a loop with
+  every CPU busy (for example `nproc * 2` shell busy loops in the background): the
+  WAIT races fixed with `pause_process` only showed up that way.
 - Consider both single-threaded and `--config server-threads N` behavior: KeyDB is
   multithreaded and many bugs only show up under concurrency.
 - Report test results honestly. If a test fails, is flaky or could not be run (missing
@@ -191,6 +216,110 @@ Testing practice:
   affects users.
 - Security issues: do not describe exploit details in commit messages or public files.
 - Be respectful in all written text, following `CONDUCT`.
+
+## Licensing and provenance
+
+KeyDB is BSD-3-Clause (`COPYING`): write all new code under BSD-3 unless the
+maintainers decide otherwise, and keep every existing copyright notice.
+
+Porting code from another project (backports):
+
+- Before porting anything, check the license of the source **at the date of the
+  commit**, and refuse code that is not BSD-3-compatible.
+- Redis: only code under BSD-3 can be ported, which means commits from the `6.2` or
+  `7.2` maintenance branches, or from `unstable` before 2024-03-20. Redis code from
+  later than that on `unstable` (7.4, 8.x) is RSALv2/SSPLv1/AGPLv3: never copy it,
+  even for a small fix. For such fixes, port the equivalent from Valkey (BSD-3) or
+  write an independent implementation.
+- To check a Redis commit: `gh api repos/redis/redis/compare/<sha>...7.2` (or `...6.2`)
+  returns `ahead` or `identical` when the commit is on that branch.
+- Name the source project, commit and branch in the commit message, for example
+  "as upstream Redis does in f3304e009 (6.2 branch)".
+
+## Known issues
+
+Update this list when one is fixed or found.
+
+- Full test suite (`./runtest --tls --config server-threads 3`): these tests failed
+  once each in a full suite run, causes not diagnosed:
+  - "Test replication partial resync: ok psync (diskless: yes, disabled,
+    reconnect: 1)" (`integration/replication-psync-multimaster`). It did not
+    reproduce in 15 runs of the file, 10 of them under CPU load.
+  - "BLMOVE (left, right) replication, when blocking against empty list"
+    (`integration/replication`): the digests matched but the replica had no
+    `lmove` call (`Expected '' to match '*calls=1,*'`). The LPUSH reaching the
+    server before the BLMOVE does not explain it: 300 iterations of the scenario
+    under CPU load never failed.
+  - "Active defrag with active replica" (`unit/memefficiency`): a defrag cycle
+    took 550 ms (`$max_latency <= 30`).
+
+  The suite run of December 2026 passed everything else, including the tests
+  fixed that month: the crash report tests of `integration/logging` (log
+  race), the WAIT tests that stop a replica (`unit/wait`,
+  `integration/replication-active`, `pause_process`), "Active defrag big list"
+  (now on a fresh server: earlier tests left unmovable fragmentation right at
+  its thresholds) and the AOF loading phase of "Active defrag" (its
+  fragmentation and hit count thresholds depended on timing; it now checks
+  that defrag ran).
+- `unit/pendingquerybuf` can hang until the test suite gives up (seen once in a
+  TLS full suite run with `server-threads 3`, and in 1 of 16 runs of the file
+  under CPU load). A worker thread spins in `writeToClient` while holding the
+  replication backlog lock: when a replica still has exactly one backlog size of
+  data to receive, `getReplIndexFromOffset` maps its current and end offsets to
+  the same index, so the loop writes 0 bytes forever and the replica times out.
+  Not fixed yet.
+- `./runtest` empties `tests/tmp` when it starts, `--dont-clean` included: copy
+  the server logs of a failed run elsewhere before running any other test.
+- `unit/auth` "For unauthenticated clients output buffer is limited" sometimes
+  takes about 950 seconds instead of a few in TLS full suite runs (4 of 9 runs
+  seen), then passes. About 925 s of that matches Linux giving up on a TCP
+  connection whose data is never acknowledged (`tcp_retries2` = 15), so one
+  side of the connection likely stops reading without closing it. Not
+  reproduced outside the full suite: 40 runs of the file (20 under CPU load)
+  and a standalone TLS flood took 5-15 s. Note that the test only ends once the
+  client's receive buffer is full, which can take up to 32 MB here
+  (`tcp_rmem`).
+- `unit/memefficiency`, "Active defrag": the AOF loading latency check reads a
+  `loading-cron` latency event that KeyDB never records (the event is
+  `while-blocked-cron`), so it checks nothing.
+- Run only one `runtest` at a time on a machine: concurrent runs interfere through
+  ports and timing and produce misleading failures.
+- `integration/multimaster-psync` is not registered in `::all_tests` and is flaky on
+  its own: it hangs or fails on about half of the runs ("2 node cluster heals after
+  multimaster psync").
+- `--only` does not work on `integration/replication`: skipped tests leave state that
+  a later test waits for ("replica didn't sync in time"). To run one of its tests,
+  copy it into a temporary test file and run that file with `--single`.
+- Latent: `processUnblockedClients` and `processClients` hold `c->lock` in a
+  `std::unique_lock` around command execution. If a command ever frees its own client
+  synchronously, the guard unlocks freed memory (`freeClient` deletes a client whose
+  lock is still held). No such path is known: self-kills, the master client and
+  replicas are freed asynchronously. Keep it that way, or release the guard on a dead
+  client.
+- `integration/aof-race` is not registered in `::all_tests` and fails on unmodified
+  code ("Expected '20000' to be equal to ''").
+- FLASH builds (`ENABLE_FLASH=yes`): `./runtest --flash` on `unit/type/zset` and
+  `unit/type/list` crashes in `rocksdb::DBImpl::GetImpl` after `DEBUG RELOAD`, on
+  unmodified code.
+- FLASH builds: `integration/replication-psync-flash` fails about 1 run in 3, on
+  unmodified code too: a master/replica `DEBUG DIGEST` mismatch in a random psync
+  variant, or a server that stops answering ("I/O error reading reply"). Compare
+  with `main` over several runs before calling a failure a regression.
+- `unit/violations` is not in `::all_tests`: it checks 2-4 GB values and needs about
+  10 GB of memory. Run it by hand (`./runtest --single unit/violations`) after a
+  change to length handling.
+- Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
+  (5c4246b554d9), so a client cannot grow memory with subscriptions past `maxmemory`.
+  Valkey 7.2 does not, and with it a Sentinel cannot subscribe to the hello channel
+  of a full `noeviction` master (the master shows as `disconnected`). Do not port it
+  without revisiting that trade-off.
+- Not ported yet, pending a maintainers' decision: Redis #9449 (7f88923b, BSD-3),
+  which hashes every character of Lua strings (`deps/lua/src/lstring.c` hashes one
+  out of `(l>>5)+1`, which allows hash collision attacks on long strings). It changes
+  the iteration order of `pairs()`, which scripts may rely on.
+- `deps/Makefile`: the SunOS block (`LUA_CFLAGS= -D__C99FEATURES__=1`) never applies.
+  Its tab-indented line follows a rule, so make reads it as a recipe line of that rule.
+  The same holds for any variable assignment there: do not indent it with a tab.
 
 ## Workflow summary
 

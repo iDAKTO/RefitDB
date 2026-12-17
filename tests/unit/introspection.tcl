@@ -169,6 +169,7 @@ start_server {tags {"introspection"}} {
             active-replica
             bind
             set-proc-title
+            lua-enable-deprecated-api
             repl-backlog-disk-reserve
 	    tls-allowlist
             db-s3-object

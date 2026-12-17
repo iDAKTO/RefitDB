@@ -176,13 +176,13 @@ start_server {tags {"active-repl"} overrides {active-replica yes}} {
                 within 1 second" }
 
             # Now setup a situation where wait should fail
-            exec kill -SIGSTOP $slave_pid
+            pause_process $slave_pid
             $master set testkey fee
             assert_equal {0} [$master wait 1 1000] { "slave shouldn't be
                 synchronized since its stopped" }
         }
         # Resume the replica we paused in the prior test
-        exec kill -SIGCONT $slave_pid
+        resume_process $slave_pid
 
         test {Active replica expire propogates} {
             $master set testkey1 foo
@@ -214,14 +214,14 @@ start_server {tags {"active-repl"} overrides {active-replica yes}} {
         $slave expire testkey1 2
         assert_equal {1} [$slave wait 1 500] { "value should propogate
                     within 0.5 seconds" }
-        exec kill -SIGSTOP $slave_pid
+        pause_process $slave_pid
         after 3000
         # Ensure testkey1 is gone.  Note, we can't do this directly as the normal commands lie to us
         # about what is actually in the dict.  The only way to know is with a count from info
         assert_equal {1} [expr [string first {keys=1} [$master info keyspace]] >= 0]  {"slave expired"}
     }
     
-    exec kill -SIGCONT $slave_pid
+    resume_process $slave_pid
 
     test {Active replica merge works when reconnecting} {
         $slave flushall

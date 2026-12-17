@@ -58,7 +58,11 @@ start_server {tags {"pubsub network"}} {
     test "PUBLISH/SUBSCRIBE after UNSUBSCRIBE without arguments" {
         set rd1 [redis_deferring_client]
         assert_equal {1 2 3} [subscribe $rd1 {chan1 chan2 chan3}]
-        unsubscribe $rd1
+        # Send UNSUBSCRIBE without arguments, but wait for the three
+        # confirmations so that the PUBLISH below cannot be processed first
+        # by another server thread.
+        $rd1 unsubscribe
+        consume_subscribe_messages $rd1 unsubscribe {chan1 chan2 chan3}
         assert_equal 0 [r publish chan1 hello]
         assert_equal 0 [r publish chan2 hello]
         assert_equal 0 [r publish chan3 hello]
@@ -131,7 +135,11 @@ start_server {tags {"pubsub network"}} {
     test "PUBLISH/PSUBSCRIBE after PUNSUBSCRIBE without arguments" {
         set rd1 [redis_deferring_client]
         assert_equal {1 2 3} [psubscribe $rd1 {chan1.* chan2.* chan3.*}]
-        punsubscribe $rd1
+        # Send PUNSUBSCRIBE without arguments, but wait for the three
+        # confirmations so that the PUBLISH below cannot be processed first
+        # by another server thread.
+        $rd1 punsubscribe
+        consume_subscribe_messages $rd1 punsubscribe {chan1.* chan2.* chan3.*}
         assert_equal 0 [r publish chan1.hi hello]
         assert_equal 0 [r publish chan2.hi hello]
         assert_equal 0 [r publish chan3.hi hello]
