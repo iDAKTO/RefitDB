@@ -92,7 +92,7 @@ esac
 # License files: KeyDB, the bundled dependencies, in the statically linked
 # images the system libraries and in distroless-compat BusyBox (GPL-2.0,
 # with its source).
-licenses="COPYING deps/hiredis/COPYING deps/jemalloc/COPYING deps/linenoise/LICENSE
+licenses="COPYING THIRD-PARTY-NOTICES deps/hiredis/COPYING deps/jemalloc/COPYING deps/linenoise/LICENSE
     deps/lua/COPYRIGHT deps/concurrentqueue/LICENSE.md deps/hdr_histogram/LICENSE.txt
     deps/rocksdb/LICENSE.Apache deps/rocksdb/LICENSE.leveldb"
 if [ "$KIND" != alpine ]; then

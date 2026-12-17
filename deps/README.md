@@ -10,9 +10,11 @@ Licenses
 ===
 
 Every dependency keeps its own license, in its directory. All of them are
-compatible with the BSD-3-Clause license of KeyDB. Binary distributions (such
-as the Docker images in `pkg/docker`) must ship the license of each dependency
-linked into the binaries, next to the KeyDB `COPYING` file.
+compatible with the BSD-3-Clause license of KeyDB. Binary distributions (the
+Docker images in `pkg/docker`, the DEB and RPM packages in `pkg/deb` and
+`pkg/rpm`) must ship the license of each dependency linked into the binaries,
+next to the KeyDB `COPYING` file and to `THIRD-PARTY-NOTICES`, which reproduces
+the notices of the third-party code embedded in `src/` and `deps/lua/src`.
 
 | Dependency        | License                                      | License files                          | Used by |
 |-------------------|----------------------------------------------|----------------------------------------|---------|

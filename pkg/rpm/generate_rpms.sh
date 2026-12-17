@@ -30,6 +30,20 @@ cp $DIR/../../src/keydb-check-aof $DIR/keydb_build/keydb_rpm/usr/bin/
 cp $DIR/../../src/keydb-check-rdb $DIR/keydb_build/keydb_rpm/usr/bin/
 cp $DIR/../../src/keydb-diagnostic-tool $DIR/keydb_build/keydb_rpm/usr/bin/
 
+# Ship the licenses of KeyDB, of the third-party code embedded in it and of
+# the dependencies linked into the binaries, as their licenses require for
+# binary distributions (see deps/README.md). Copied from the sources at each
+# build so that they cannot get out of date.
+LICENSES=$DIR/keydb_build/keydb_rpm/usr/share/licenses/keydb
+rm -rf "$LICENSES"
+install -D -m 644 $DIR/../../COPYING "$LICENSES/COPYING"
+install -D -m 644 $DIR/../../THIRD-PARTY-NOTICES "$LICENSES/THIRD-PARTY-NOTICES"
+for f in concurrentqueue/LICENSE.md hdr_histogram/COPYING.txt hdr_histogram/LICENSE.txt \
+         hiredis/COPYING jemalloc/COPYING linenoise/LICENSE lua/COPYRIGHT \
+         rocksdb/LICENSE.Apache rocksdb/LICENSE.leveldb; do
+    install -D -m 644 "$DIR/../../deps/$f" "$LICENSES/deps/$f" || exit 1
+done
+
 # update spec file with build info
 sed -i '2d' $DIR/keydb_build/keydb.spec
 sed -i -E "1a\Version     : $version" $DIR/keydb_build/keydb.spec

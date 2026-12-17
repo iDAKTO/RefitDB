@@ -44,7 +44,8 @@ override_dh_auto_clean:
 	rm -f src/release.h debian/*.service
 
 override_dh_compress:
-	dh_compress -Xredis-trib.rb
+	# Keep the license files readable as is.
+	dh_compress -Xredis-trib.rb -Xlicenses/
 
 override_dh_installchangelogs:
 	dh_installchangelogs --keep 00-RELEASENOTES

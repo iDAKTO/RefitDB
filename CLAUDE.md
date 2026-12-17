@@ -268,9 +268,20 @@ Third-party licenses:
 - `deps/README.md` lists the license of every dependency and which binaries link it.
   Update it when adding or upgrading a dependency, and keep the dependency's license
   file in its directory.
-- Binary packages must ship those license files. The Docker images do so in
-  `/usr/share/doc/keydb/` (see [Docker images](#docker-images)). The RPM and DEB
-  packages in `pkg/` only ship part of them (open work).
+- `THIRD-PARTY-NOTICES` reproduces the notices of the third-party code embedded in
+  `src/` (lzf, crc16, crc64, mt19937-64, pqsort, siphash, ...) and of the Lua
+  libraries in `deps/lua/src`. Update it when such code is added, upgraded or
+  removed.
+- Binary packages must ship `COPYING`, `THIRD-PARTY-NOTICES` and the license files
+  of the dependencies:
+  - the Docker images in `/usr/share/doc/keydb/` (see [Docker images](#docker-images));
+  - the DEB packages in `/usr/share/doc/keydb-tools/licenses/`
+    (`keydb-tools.install`), with a `debian/copyright` that lists every component;
+  - the RPM package in `/usr/share/licenses/keydb/`, copied from the sources by
+    `generate_rpms.sh`.
+
+  Keep the lists in `pkg/docker/build.sh`, `pkg/docker/test-image.sh`, both
+  `keydb-tools.install` files and `generate_rpms.sh` in sync with `deps/README.md`.
 
 ## Docker images
 
@@ -304,10 +315,10 @@ pkg/docker/test-image.sh keydb $(git rev-parse --short=8 HEAD)   # smoke tests
   in `/usr/share/doc/keydb/busybox/`. The default target stays the shell-less image.
 - Both use `build.sh` (build flags `BUILD_TLS=yes ENABLE_FLASH=yes`). Each Dockerfile
   has its own `<name>.dockerignore`: keep the two in sync.
-- Licenses: both images ship `COPYING` and the `deps/` licenses; the distroless image
-  also ships the licenses of the statically linked Alpine libraries, kept in
-  `pkg/docker/licenses/` with an index of versions and sources. Update them when
-  `ALPINE_VERSION` or the linked libraries change.
+- Licenses: both images ship `COPYING`, `THIRD-PARTY-NOTICES` and the `deps/`
+  licenses; the distroless image also ships the licenses of the statically linked
+  Alpine libraries, kept in `pkg/docker/licenses/` with an index of versions and
+  sources. Update them when `ALPINE_VERSION` or the linked libraries change.
 - Run `test-image.sh` on the three images after any change in `pkg/docker/`, `src/Makefile`
   or `deps/`. It covers startup, non-root user, persistence, FLASH, `KEYDB_PASSWORD`,
   the license files and the BusyBox applet list of `distroless-compat`.
@@ -405,10 +416,6 @@ Update this list when one is fixed or found.
 - `unit/violations` is not in `::all_tests`: it checks 2-4 GB values and needs about
   10 GB of memory. Run it by hand (`./runtest --single unit/violations`) after a
   change to length handling.
-- Not yet shipped with the binaries: the notices of third-party code embedded in `src/`
-  (lzf, crc64, mt19937-64, pqsort, siphash...) and of the Lua libraries in
-  `deps/lua/src` (cjson, cmsgpack, bit, struct), all BSD/MIT with their notices in the
-  sources.
 - The source and the packages still link to `docs.keydb.dev`, run by the previous
   maintainers (systemd units, README, LATENCY DOCTOR).
 - Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
