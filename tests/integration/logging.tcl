@@ -49,7 +49,7 @@ if {$system_supported} {
         }
 
         set server_path [tmpdir server2.log]
-        start_server [list overrides [list dir $server_path]] {
+        start_server [list overrides [list dir $server_path crash-memcheck-enabled no]] {
             test "Crash report points to the maintained issue tracker" {
                 set pid [s process_id]
                 exec kill -SIGABRT $pid
