@@ -228,7 +228,7 @@ int clusterLoadConfig(char *filename) {
             } else if (!strcasecmp(s,"noflags")) {
                 /* nothing to do */
             } else {
-                serverPanic("Unknown flag in KeyDB cluster config file");
+                serverPanic("Unknown flag in RefitDB cluster config file");
             }
             if (p) s = p+1;
         }
@@ -430,7 +430,7 @@ int clusterLockConfig(char *filename) {
         if (errno == EWOULDBLOCK) {
             serverLog(LL_WARNING,
                  "Sorry, the cluster configuration file %s is already used "
-                 "by a different KeyDB Cluster node. Please make sure that "
+                 "by a different RefitDB Cluster node. Please make sure that "
                  "different nodes use different cluster configuration "
                  "files.", filename);
         } else {
@@ -549,10 +549,10 @@ void clusterInit(void) {
      * us from trying to use a too-high cluster port number. */
     int port = g_pserver->tls_cluster ? g_pserver->tls_port : g_pserver->port;
     if (port > (65535-CLUSTER_PORT_INCR)) {
-        serverLog(LL_WARNING, "KeyDB port number too high. "
+        serverLog(LL_WARNING, "RefitDB port number too high. "
                    "Cluster communication port is 10,000 port "
-                   "numbers higher than your KeyDB port. "
-                   "Your KeyDB port number must be 55535 or less.");
+                   "numbers higher than your RefitDB port. "
+                   "Your RefitDB port number must be 55535 or less.");
         exit(1);
     }
     if (listenToPort(port+CLUSTER_PORT_INCR, &g_pserver->cfd,  0 /*fReusePort*/, 0 /*fFirstListen*/) == C_ERR) {
@@ -561,7 +561,7 @@ void clusterInit(void) {
     
     serverAssert(serverTL == &g_pserver->rgthreadvar[IDX_EVENT_LOOP_MAIN]);
     if (createSocketAcceptHandler(&g_pserver->cfd, clusterAcceptHandler) != C_OK) {
-        serverPanic("Unrecoverable error creating KeyDB Cluster socket accept handler.");
+        serverPanic("Unrecoverable error creating RefitDB Cluster socket accept handler.");
     }
 
     /* The slots -> keys map is a radix tree. Initialize it here. */

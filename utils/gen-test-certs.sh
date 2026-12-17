@@ -19,7 +19,7 @@ generate_cert() {
     [ -f $keyfile ] || openssl genrsa -out $keyfile 4096
     openssl req \
         -new -sha256 \
-        -subj "/O=KeyDB Test/CN=$cn" \
+        -subj "/O=RefitDB Test/CN=$cn" \
         -config "tests/tls/openssl.cnf" \
         -key $keyfile | \
         openssl x509 \
@@ -39,7 +39,7 @@ openssl req \
     -x509 -new -nodes -sha256 \
     -key tests/tls/ca.key \
     -days 3650 \
-    -subj '/O=KeyDB Test/CN=Certificate Authority' \
+    -subj '/O=RefitDB Test/CN=Certificate Authority' \
     -out tests/tls/ca.crt
 
 cat > tests/tls/openssl.cnf <<_END_

@@ -406,3 +406,12 @@ start_server {tags {"other"} overrides {always-show-logo yes}} {
         assert_equal -1 [string first {_-(+)-_} $log]
     }
 }
+
+test {A configuration error message names RefitDB} {
+    # multi-master without active-replica makes the server exit at startup
+    # with a message that names the product.
+    catch {exec src/refitdb-server --port 0 --multi-master yes --active-replica no} out
+    assert_match "*Multi Master requires active replication*" $out
+    assert_match "*RefitDB will now exit*" $out
+    assert_no_match "*KeyDB*" $out
+}

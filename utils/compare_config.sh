@@ -1,7 +1,7 @@
 #! /bin/bash
 
 if [[ "$1" == "--help" ]] || [[ "$1" == "-h" ]] || [[ "$#" -ne 2 ]] ; then
-	echo "This script is used to compare different KeyDB configuration files."
+	echo "This script is used to compare different RefitDB configuration files."
 	echo ""
 	echo "	Usage:  compare_config.sh [keydb1.conf] [keydb2.conf]"
 	echo ""

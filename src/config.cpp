@@ -363,7 +363,7 @@ bool initializeStorageProvider(const char **err)
             adjustOpenFilesLimit();
             g_pserver->m_pstorageFactory = CreateRocksDBStorageFactory(g_sdsArgs, cserver.dbnum, cserver.storage_conf, cserver.storage_conf ? strlen(cserver.storage_conf) : 0);
 #else
-            serverLog(LL_WARNING, "To use the flash storage provider please compile KeyDB with ENABLE_FLASH=yes");
+            serverLog(LL_WARNING, "To use the flash storage provider please compile RefitDB with ENABLE_FLASH=yes");
             serverLog(LL_WARNING, "Exiting due to the use of an unsupported storage provider");
             exit(EXIT_FAILURE);
 #endif
@@ -406,7 +406,7 @@ bool initializeStorageProvider(const char **err)
     {
         serverLog(LL_WARNING, "ERROR: Failed to initialize %s storage provider. Details to follow below.", g_sdsProvider);
         serverLog(LL_WARNING, "\t%s", str.c_str());
-        serverLog(LL_WARNING, "KeyDB cannot start. Exiting.");
+        serverLog(LL_WARNING, "RefitDB cannot start. Exiting.");
         exit(EXIT_FAILURE);
     }
 }
@@ -715,7 +715,7 @@ void loadServerConfigFromString(char *config) {
 #ifdef USE_MEMKIND
             storage_init(argv[1], g_pserver->maxmemory);
 #else
-            err = "KeyDB not compliled with scratch-file support.";
+            err = "RefitDB not compliled with scratch-file support.";
             goto loaderr;
 #endif
         } else if ((!strcasecmp(argv[0],"server-threads") || !strcasecmp(argv[0],"io-threads")) && argc == 2) {
@@ -818,7 +818,7 @@ void loadServerConfigFromString(char *config) {
     return;
 
 loaderr:
-    fprintf(stderr, "\n*** FATAL CONFIG FILE ERROR (KeyDB %s) ***\n",
+    fprintf(stderr, "\n*** FATAL CONFIG FILE ERROR (RefitDB %s) ***\n",
         KEYDB_REAL_VERSION);
     fprintf(stderr, "Reading the configuration file, at line %d\n", linenum);
     fprintf(stderr, ">>> '%s'\n", lines[i]);
@@ -2453,8 +2453,8 @@ static int isValidActiveDefrag(int val, const char **err) {
 #ifndef HAVE_DEFRAG
     if (val) {
         *err = "Active defragmentation cannot be enabled: it "
-               "requires a KeyDB server compiled with a modified Jemalloc "
-               "like the one shipped by default with the KeyDB source "
+               "requires a RefitDB server compiled with a modified Jemalloc "
+               "like the one shipped by default with the RefitDB source "
                "distribution";
         return 0;
     }
@@ -2668,7 +2668,7 @@ static int updateMaxclients(long long val, long long prev, const char **err) {
             if (aeResizeSetSize(aeGetCurrentEventLoop(),
                 g_pserver->maxclients + CONFIG_FDSET_INCR) == AE_ERR)
             {
-                *err = "The event loop API used by KeyDB is not able to handle the specified number of clients";
+                *err = "The event loop API used by RefitDB is not able to handle the specified number of clients";
                 return 0;
             }
             serverLog(LL_DEBUG,"Successfully changed the setsize for current thread %d", ielFromEventLoop(aeGetCurrentEventLoop()));
@@ -2792,7 +2792,7 @@ static int updateTLSPort(long long val, long long prev, const char **err) {
             const char **err = nullptr;
             if (!updateTLSPortThread(val, false /*fFirstCall*/, err)) {
                 serverLog(LL_WARNING, "Failed to update TLS port for a thread: %s", *err);
-                serverLog(LL_WARNING, "\tKeyDB will still be listening on the old port for some threads.");
+                serverLog(LL_WARNING, "\tRefitDB will still be listening on the old port for some threads.");
             }
         });
     }

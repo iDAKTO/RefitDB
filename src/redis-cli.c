@@ -1764,17 +1764,17 @@ static void usage(void) {
 "  --replica          Simulate a replica showing commands received from the master.\n"
 "  --rdb <filename>   Transfer an RDB dump from remote server to local file.\n"
 "                     Use filename of \"-\" to write to stdout.\n"
-"  --pipe             Transfer raw KeyDB protocol from stdin to server.\n"
+"  --pipe             Transfer raw RefitDB protocol from stdin to server.\n"
 "  --pipe-timeout <n> In --pipe mode, abort with error if after sending all data.\n"
 "                     no reply is received within <n> seconds.\n"
 "                     Default timeout: %d. Use 0 to wait forever.\n",
     REDIS_CLI_DEFAULT_PIPE_TIMEOUT);
     fprintf(stderr,
-"  --bigkeys          Sample KeyDB keys looking for keys with many elements (complexity).\n"
-"  --memkeys          Sample KeyDB keys looking for keys consuming a lot of memory.\n"
-"  --memkeys-samples <n> Sample KeyDB keys looking for keys consuming a lot of memory.\n"
+"  --bigkeys          Sample RefitDB keys looking for keys with many elements (complexity).\n"
+"  --memkeys          Sample RefitDB keys looking for keys consuming a lot of memory.\n"
+"  --memkeys-samples <n> Sample RefitDB keys looking for keys consuming a lot of memory.\n"
 "                     And define number of key elements to sample\n"
-"  --hotkeys          Sample KeyDB keys looking for hot keys.\n"
+"  --hotkeys          Sample RefitDB keys looking for hot keys.\n"
 "                     only works when maxmemory-policy is *lfu.\n"
 "  --scan             List all keys using the SCAN command.\n"
 "  --pattern <pat>    Keys pattern when using the --scan, --bigkeys or --hotkeys\n"
@@ -2536,7 +2536,7 @@ static int clusterManagerNodeConnect(clusterManagerNode *node) {
         }
     }
     if (node->context->err) {
-        fprintf(stderr,"Could not connect to KeyDB at ");
+        fprintf(stderr,"Could not connect to RefitDB at ");
         fprintf(stderr,"%s:%d: %s\n", node->ip, node->port,
                 node->context->errstr);
         redisFree(node->context);
@@ -4743,7 +4743,7 @@ static int clusterManagerCommandCreate(int argc, char **argv) {
     if (masters_count < 3) {
         clusterManagerLogErr(
             "*** ERROR: Invalid configuration for cluster creation.\n"
-            "*** KeyDB Cluster requires at least 3 master nodes.\n"
+            "*** RefitDB Cluster requires at least 3 master nodes.\n"
             "*** This is not possible with %d nodes and %d replicas per node.",
             node_len, replicas);
         clusterManagerLogErr("\n*** At least %d nodes are required.\n",
@@ -5633,7 +5633,7 @@ static int clusterManagerCommandImport(int argc, char **argv) {
     redisContext *src_ctx = redisConnectWithTimeout(src_ip, src_port, tv);
     if (src_ctx->err) {
         success = 0;
-        fprintf(stderr,"Could not connect to KeyDB at %s:%d: %s.\n", src_ip,
+        fprintf(stderr,"Could not connect to RefitDB at %s:%d: %s.\n", src_ip,
                 src_port, src_ctx->errstr);
         goto cleanup;
     }

@@ -38,7 +38,7 @@ set ::exec_prefix {} ; # Command and arguments that instances are executed with.
 
 if {[catch {cd tmp}]} {
     puts "tmp directory not found."
-    puts "Please run this test from the KeyDB source root."
+    puts "Please run this test from the RefitDB source root."
     exit 1
 }
 
@@ -315,7 +315,7 @@ proc pause_on_error {} {
             if {[lindex $argv 2] ne {}} {set instance [lindex $argv 2]}
             foreach_redis_id id {
                 if {$instance eq $id || $instance eq {}} {
-                    puts "=== KeyDB $id ===="
+                    puts "=== RefitDB $id ===="
                     puts [exec tail -$count redis_$id/log.txt]
                     puts "---------------------\n"
                 }
@@ -330,7 +330,7 @@ proc pause_on_error {} {
             }
         } elseif {$cmd eq {ls}} {
             foreach_redis_id id {
-                puts -nonewline "KeyDB $id"
+                puts -nonewline "RefitDB $id"
                 set errcode [catch {
                     set str {}
                     append str "@[RI $id tcp_port]: "
@@ -361,13 +361,13 @@ proc pause_on_error {} {
                 }
             }
         } elseif {$cmd eq {help}} {
-            puts "ls                     List Sentinel and KeyDB instances."
+            puts "ls                     List Sentinel and RefitDB instances."
             puts "show-sentinel-logs \[N\] Show latest N lines of logs."
             puts "show-keydb-logs \[N\] \[id\]    Show latest N lines of logs of server id."
             puts "S <id> cmd ... arg     Call command in Sentinel <id>."
-            puts "R <id> cmd ... arg     Call command in KeyDB <id>."
+            puts "R <id> cmd ... arg     Call command in RefitDB <id>."
             puts "SI <id> <field>        Show Sentinel <id> INFO <field>."
-            puts "RI <id> <field>        Show KeyDB <id> INFO <field>."
+            puts "RI <id> <field>        Show RefitDB <id> INFO <field>."
             puts "continue               Resume test."
         } else {
             set errcode [catch {eval $line} retval]

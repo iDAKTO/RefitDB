@@ -3097,13 +3097,13 @@ void createSharedObjects(void) {
     shared.noscripterr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
         "-NOSCRIPT No matching script. Please use EVAL.\r\n")));
     shared.loadingerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
-        "-LOADING KeyDB is loading the dataset in memory\r\n")));
+        "-LOADING RefitDB is loading the dataset in memory\r\n")));
     shared.slowscripterr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
-        "-BUSY KeyDB is busy running a script. You can only call SCRIPT KILL or SHUTDOWN NOSAVE.\r\n")));
+        "-BUSY RefitDB is busy running a script. You can only call SCRIPT KILL or SHUTDOWN NOSAVE.\r\n")));
     shared.masterdownerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
         "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.\r\n")));
     shared.bgsaveerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
-        "-MISCONF KeyDB is configured to save RDB snapshots, but it is currently not able to persist on disk. Commands that may modify the data set are disabled, because this instance is configured to report errors during writes if RDB snapshotting fails (stop-writes-on-bgsave-error option). Please check the KeyDB logs for details about the RDB error.\r\n")));
+        "-MISCONF RefitDB is configured to save RDB snapshots, but it is currently not able to persist on disk. Commands that may modify the data set are disabled, because this instance is configured to report errors during writes if RDB snapshotting fails (stop-writes-on-bgsave-error option). Please check the RefitDB logs for details about the RDB error.\r\n")));
     shared.roslaveerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
         "-READONLY You can't write against a read only replica.\r\n")));
     shared.noautherr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
@@ -5342,7 +5342,7 @@ int prepareForShutdown(int flags) {
     }
 
     serverLog(LL_WARNING,"%s is now ready to exit, bye bye...",
-        g_pserver->sentinel_mode ? "Sentinel" : "KeyDB");
+        g_pserver->sentinel_mode ? "Sentinel" : "RefitDB");
 
     return C_OK;
 }
@@ -5486,13 +5486,13 @@ void commandCommand(client *c) {
     if (c->argc == 2 && !strcasecmp((const char*)ptrFromObj(c->argv[1]),"help")) {
         const char *help[] = {
 "(no subcommand)",
-"    Return details about all KeyDB commands.",
+"    Return details about all RefitDB commands.",
 "COUNT",
-"    Return the total number of commands in this KeyDB server.",
+"    Return the total number of commands in this RefitDB server.",
 "GETKEYS <full-command>",
-"    Return the keys from a full KeyDB command.",
+"    Return the keys from a full RefitDB command.",
 "INFO [<command-name> ...]",
-"    Return details about multiple KeyDB commands.",
+"    Return details about multiple RefitDB commands.",
 NULL
         };
         addReplyHelp(c, help);
@@ -6468,7 +6468,7 @@ void linuxMemoryWarnings(void) {
         serverLog(LL_WARNING,"WARNING overcommit_memory is set to 0! Background save may fail under low memory condition. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.");
     }
     if (THPIsEnabled() && THPDisable()) {
-        serverLog(LL_WARNING,"WARNING you have Transparent Huge Pages (THP) support enabled in your kernel. This will create latency and memory usage issues with KeyDB. To fix this issue run the command 'echo madvise > /sys/kernel/mm/transparent_hugepage/enabled' as root, and add it to your /etc/rc.local in order to retain the setting after a reboot. KeyDB must be restarted after THP is disabled (set to 'madvise' or 'never').");
+        serverLog(LL_WARNING,"WARNING you have Transparent Huge Pages (THP) support enabled in your kernel. This will create latency and memory usage issues with RefitDB. To fix this issue run the command 'echo madvise > /sys/kernel/mm/transparent_hugepage/enabled' as root, and add it to your /etc/rc.local in order to retain the setting after a reboot. RefitDB must be restarted after THP is disabled (set to 'madvise' or 'never').");
     }
 }
 
@@ -6611,7 +6611,7 @@ void daemonize(void) {
 }
 
 void version(void) {
-    printf("KeyDB server v=%s sha=%s:%d malloc=%s bits=%d build=%llx\n",
+    printf("RefitDB server v=%s sha=%s:%d malloc=%s bits=%d build=%llx\n",
         KEYDB_REAL_VERSION,
         redisGitSHA1(),
         atoi(redisGitDirty()) > 0,
@@ -7068,7 +7068,7 @@ void loadDataFromDisk(void) {
 void redisOutOfMemoryHandler(size_t allocation_size) {
     serverLog(LL_WARNING,"Out Of Memory allocating %zu bytes!",
         allocation_size);
-    serverPanic("KeyDB aborting for OUT OF MEMORY. Allocating %zu bytes!", 
+    serverPanic("RefitDB aborting for OUT OF MEMORY. Allocating %zu bytes!", 
         allocation_size);
 }
 
@@ -7208,7 +7208,7 @@ int redisIsSupervised(int mode) {
     } else if (mode == SUPERVISED_SYSTEMD) {
         serverLog(LL_WARNING,
             "WARNING supervised by systemd - you MUST set appropriate values for TimeoutStartSec and TimeoutStopSec in your service unit.");
-        return redisCommunicateSystemd("STATUS=KeyDB is loading...\n");
+        return redisCommunicateSystemd("STATUS=RefitDB is loading...\n");
     }
 
     switch (mode) {
@@ -7377,7 +7377,7 @@ static void validateConfiguration()
 
     if (g_pserver->enable_multimaster && !g_pserver->fActiveReplica) {
         serverLog(LL_WARNING, "ERROR: Multi Master requires active replication to be enabled.");
-        serverLog(LL_WARNING, "\tKeyDB will now exit.  Please update your configuration file.");
+        serverLog(LL_WARNING, "\tRefitDB will now exit.  Please update your configuration file.");
         exit(EXIT_FAILURE);
     }
 
@@ -7604,9 +7604,9 @@ int main(int argc, char **argv) {
     int background = cserver.daemonize && !cserver.supervised;
     if (background) daemonize();
 
-    serverLog(LL_WARNING, "oO0OoO0OoO0Oo KeyDB is starting oO0OoO0OoO0Oo");
+    serverLog(LL_WARNING, "oO0OoO0OoO0Oo RefitDB is starting oO0OoO0OoO0Oo");
     serverLog(LL_WARNING,
-        "KeyDB version=%s, bits=%d, commit=%s, modified=%d, pid=%d, just started",
+        "RefitDB version=%s, bits=%d, commit=%s, modified=%d, pid=%d, just started",
             KEYDB_REAL_VERSION,
             (sizeof(long) == 8) ? 64 : 32,
             redisGitSHA1(),
@@ -7634,7 +7634,7 @@ int main(int argc, char **argv) {
                 serverLog(LL_WARNING, "Failed to test the kernel for a bug that could lead to data corruption during background save. "
                                         "Your system could be affected, please report this error.");
             if (!checkIgnoreWarning("ARM64-COW-BUG")) {
-                serverLog(LL_WARNING,"KeyDB will now exit to prevent data corruption. "
+                serverLog(LL_WARNING,"RefitDB will now exit to prevent data corruption. "
                                         "Note that it is possible to suppress this warning by setting the following config: ignore-warnings ARM64-COW-BUG");
                 exit(1);
             }

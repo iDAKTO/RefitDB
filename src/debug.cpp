@@ -1120,7 +1120,7 @@ void bugReportStart(void) {
     pthread_mutex_lock(&bug_report_start_mutex);
     if (bug_report_start == 0) {
         serverLogRaw(LL_WARNING|LL_RAW,
-        "\n\n=== KEYDB BUG REPORT START: Cut & paste starting from here ===\n");
+        "\n\n=== REFITDB BUG REPORT START: Cut & paste starting from here ===\n");
         bug_report_start = 1;
     }
     pthread_mutex_unlock(&bug_report_start_mutex);
@@ -2029,7 +2029,7 @@ void sigsegvHandler(int sig, siginfo_t *info, void *secret) {
 
     bugReportStart();
     serverLog(LL_WARNING,
-        "KeyDB %s crashed by signal: %d, si_code: %d", KEYDB_REAL_VERSION, sig, info->si_code);
+        "RefitDB %s crashed by signal: %d, si_code: %d", KEYDB_REAL_VERSION, sig, info->si_code);
     if (sig == SIGSEGV || sig == SIGBUS) {
         serverLog(LL_WARNING,
         "Accessing address: %p", (void*)info->si_addr);
@@ -2084,9 +2084,9 @@ void bugReportEnd(int killViaSignal, int sig) {
     struct sigaction act;
 
     serverLogRaw(LL_WARNING|LL_RAW,
-"\n=== KEYDB BUG REPORT END. Make sure to include from START to END. ===\n\n"
+"\n=== REFITDB BUG REPORT END. Make sure to include from START to END. ===\n\n"
 "       Please report the crash by opening an issue on github:\n\n"
-"           https://github.com/iDAKTO/KeyDB/issues\n\n"
+"           https://github.com/iDAKTO/RefitDB/issues\n\n"
 "  Suspect RAM error? Use refitdb-server --test-memory to verify it.\n\n"
 );
 
