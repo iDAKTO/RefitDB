@@ -51,7 +51,7 @@ Allowed types:
 | `test`     | Adding or fixing tests only                                |
 | `docs`     | Documentation only                                         |
 | `build`    | Build system, Makefiles, dependencies under `deps/`        |
-| `ci`       | CI configuration (`.github/workflows/`, `ci.yaml`, ...)    |
+| `ci`       | CI configuration (`.github/workflows/`)                    |
 | `style`    | Formatting, whitespace, no code meaning change             |
 | `chore`    | Maintenance that fits nothing above                        |
 | `revert`   | Reverting a previous commit                                |
