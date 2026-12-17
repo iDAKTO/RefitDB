@@ -40,7 +40,7 @@
 #include <sys/sysinfo.h>
 #endif
 
-const char *KEYDB_SET_VERSION = KEYDB_REAL_VERSION;
+const char *REFITDB_SET_VERSION = REFITDB_REAL_VERSION;
 size_t g_semiOrderedSetTargetBucketSize = 0;    // Its a header only class so nowhere else for this to go
 
 /*-----------------------------------------------------------------------------
@@ -780,8 +780,8 @@ void loadServerConfigFromString(char *config) {
             for (int i = 1; i < argc; i++)
                 g_pserver->tls_auditlog_blocklist.emplace(argv[i], strlen(argv[i]));
         } else if (!strcasecmp(argv[0], "version-override") && argc == 2) {
-            KEYDB_SET_VERSION = zstrdup(argv[1]);
-            serverLog(LL_WARNING, "Warning version is overriden to: %s\n", KEYDB_SET_VERSION);
+            REFITDB_SET_VERSION = zstrdup(argv[1]);
+            serverLog(LL_WARNING, "Warning version is overriden to: %s\n", REFITDB_SET_VERSION);
         } else if (!strcasecmp(argv[0],"testmode") && argc == 2){
             g_fTestMode = yesnotoi(argv[1]);
         } else if (!strcasecmp(argv[0],"rdbfuzz-mode")) {
@@ -819,7 +819,7 @@ void loadServerConfigFromString(char *config) {
 
 loaderr:
     fprintf(stderr, "\n*** FATAL CONFIG FILE ERROR (RefitDB %s) ***\n",
-        KEYDB_REAL_VERSION);
+        REFITDB_REAL_VERSION);
     fprintf(stderr, "Reading the configuration file, at line %d\n", linenum);
     fprintf(stderr, ">>> '%s'\n", lines[i]);
     fprintf(stderr, "%s\n", err);
@@ -1961,7 +1961,7 @@ int rewriteConfig(char *path, int force_all) {
     rewriteConfigNotifykeyspaceeventsOption(state);
     rewriteConfigClientoutputbufferlimitOption(state);
     rewriteConfigYesNoOption(state,"active-replica",g_pserver->fActiveReplica,CONFIG_DEFAULT_ACTIVE_REPLICA);
-    rewriteConfigStringOption(state, "version-override",KEYDB_SET_VERSION,KEYDB_REAL_VERSION);
+    rewriteConfigStringOption(state, "version-override",REFITDB_SET_VERSION,REFITDB_REAL_VERSION);
     rewriteConfigOOMScoreAdjValuesOption(state);
 
     if (!g_pserver->tls_allowlist.empty()) {

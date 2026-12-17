@@ -133,7 +133,7 @@ RocksDBStorageFactory::~RocksDBStorageFactory()
 
 void RocksDBStorageFactory::setVersion(rocksdb::ColumnFamilyHandle *handle)
 {
-    auto status = m_spdb->Put(rocksdb::WriteOptions(), handle, rocksdb::Slice(version_key, sizeof(version_key)), rocksdb::Slice(KEYDB_REAL_VERSION, strlen(KEYDB_REAL_VERSION)+1));
+    auto status = m_spdb->Put(rocksdb::WriteOptions(), handle, rocksdb::Slice(version_key, sizeof(version_key)), rocksdb::Slice(REFITDB_REAL_VERSION, strlen(REFITDB_REAL_VERSION)+1));
     if (!status.ok())
         throw status.ToString();
 }

@@ -9119,7 +9119,7 @@ int RM_GetKeyspaceNotificationFlagsAll() {
  * Example for 6.0.7 the return value will be 0x00060007.
  */
 int RM_GetServerVersion() {
-    return KEYDB_VERSION_NUM;
+    return REFITDB_VERSION_NUM;
 }
 
 /**

@@ -1883,7 +1883,7 @@ SymVer parseVersion(const char *version)
 
 VersionCompareResult compareVersion(SymVer *pver)
 {
-    SymVer symVerThis = parseVersion(KEYDB_REAL_VERSION);
+    SymVer symVerThis = parseVersion(REFITDB_REAL_VERSION);
     // Special case, 0.0.0 is equal to any version
     if ((symVerThis.major == 0 && symVerThis.minor == 0 && symVerThis.build == 0)
         || (pver->major == 0 && pver->minor == 0 && pver->build == 0))
@@ -5683,7 +5683,7 @@ sds genRedisInfoString(const char *section) {
             "config_file:%s\r\n"
             "availability_zone:%s\r\n"
             "features:%s\r\n",
-            KEYDB_SET_VERSION,
+            REFITDB_SET_VERSION,
             redisGitSHA1(),
             strtol(redisGitDirty(),NULL,10) > 0,
             redisBuildIdString(),
@@ -6633,7 +6633,7 @@ void daemonize(void) {
 
 void version(void) {
     printf("RefitDB server v=%s sha=%s:%d malloc=%s bits=%d build=%llx\n",
-        KEYDB_REAL_VERSION,
+        REFITDB_REAL_VERSION,
         redisGitSHA1(),
         atoi(redisGitDirty()) > 0,
         ZMALLOC_LIB,
@@ -7451,7 +7451,7 @@ int main(int argc, char **argv) {
 
     {
     SymVer version;
-    version = parseVersion(KEYDB_REAL_VERSION);
+    version = parseVersion(REFITDB_REAL_VERSION);
     serverAssert(version.major >= 0 && version.minor >= 0 && version.build >= 0);
     serverAssert(compareVersion(&version) == VersionCompareResult::EqualVersion);
     }
@@ -7628,7 +7628,7 @@ int main(int argc, char **argv) {
     serverLog(LL_WARNING, "oO0OoO0OoO0Oo RefitDB is starting oO0OoO0OoO0Oo");
     serverLog(LL_WARNING,
         "RefitDB version=%s, bits=%d, commit=%s, modified=%d, pid=%d, just started",
-            KEYDB_REAL_VERSION,
+            REFITDB_REAL_VERSION,
             (sizeof(long) == 8) ? 64 : 32,
             redisGitSHA1(),
             strtol(redisGitDirty(),NULL,10) > 0,

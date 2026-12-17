@@ -9,7 +9,7 @@ else
 fi
 echo $changelog_comments
 build=1 #change if updated build number required. Default is 1 as convention for refitdb is to update minor version
-version=$(grep KEYDB_REAL_VERSION ../../src/version.h | awk '{ printf $3 }' | tr -d \")
+version=$(grep REFITDB_REAL_VERSION ../../src/version.h | awk '{ printf $3 }' | tr -d \")
 majorv="${version:0:1}"
 distributor=$(lsb_release --id --short)
 if [ "$distributor" == "Debian" ]; then

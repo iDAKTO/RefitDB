@@ -3667,7 +3667,7 @@ void helloCommand(client *c) {
     addReplyBulkCString(c,"redis");
 
     addReplyBulkCString(c,"version");
-    addReplyBulkCString(c,KEYDB_SET_VERSION);
+    addReplyBulkCString(c,REFITDB_SET_VERSION);
 
     addReplyBulkCString(c,"proto");
     addReplyLongLong(c,c->resp);
