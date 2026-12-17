@@ -1,8 +1,8 @@
-This directory contains all Redis dependencies, except for the libc that
+This directory contains all RefitDB dependencies, except for the libc that
 should be provided by the operating system.
 
 * **Jemalloc** is our memory allocator, used as replacement for libc malloc on Linux by default. It has good performances and excellent fragmentation behavior. This component is upgraded from time to time.
-* **hiredis** is the official C client library for Redis. It is used by redis-cli, redis-benchmark and Redis Sentinel. It is part of the Redis official ecosystem but is developed externally from the Redis repository, so we just upgrade it as needed.
+* **hiredis** is the official C client library for Redis. It is used by refitdb-cli, refitdb-benchmark and RefitDB Sentinel. It is developed externally, so we just upgrade it as needed.
 * **linenoise** is a readline replacement. It is developed by the same authors of Redis but is managed as a separated project and updated as needed.
 * **lua** is Lua 5.1 with minor changes for security and additional libraries.
 
@@ -10,22 +10,22 @@ Licenses
 ===
 
 Every dependency keeps its own license, in its directory. All of them are
-compatible with the BSD-3-Clause license of KeyDB. Binary distributions (the
+compatible with the BSD-3-Clause license of RefitDB. Binary distributions (the
 Docker images in `pkg/docker`, the DEB and RPM packages in `pkg/deb` and
 `pkg/rpm`) must ship the license of each dependency linked into the binaries,
-next to the KeyDB `COPYING` file and to `THIRD-PARTY-NOTICES`, which reproduces
+next to the RefitDB `COPYING` file and to `THIRD-PARTY-NOTICES`, which reproduces
 the notices of the third-party code embedded in `src/` and `deps/lua/src`.
 
 | Dependency        | License                                      | License files                          | Used by |
 |-------------------|----------------------------------------------|----------------------------------------|---------|
-| concurrentqueue   | Simplified BSD or Boost 1.0 (semaphore: zlib) | `concurrentqueue/LICENSE.md`           | keydb-server (headers only) |
+| concurrentqueue   | Simplified BSD or Boost 1.0 (semaphore: zlib) | `concurrentqueue/LICENSE.md`           | refitdb-server (headers only) |
 | cpp-statsd-client | MIT                                          | `cpp-statsd-client/LICENSE.md`         | the `keydb_modstatsd` module, not shipped |
-| hdr_histogram     | CC0 1.0 or BSD-2-Clause                      | `hdr_histogram/LICENSE.txt`, `hdr_histogram/COPYING.txt` | keydb-benchmark |
+| hdr_histogram     | CC0 1.0 or BSD-2-Clause                      | `hdr_histogram/LICENSE.txt`, `hdr_histogram/COPYING.txt` | refitdb-benchmark |
 | hiredis           | BSD-3-Clause                                 | `hiredis/COPYING`                      | all binaries |
 | jemalloc          | BSD-2-Clause                                 | `jemalloc/COPYING`                     | all binaries |
-| linenoise         | BSD-2-Clause                                 | `linenoise/LICENSE`                    | keydb-cli |
-| lua               | MIT (bundled cjson, cmsgpack, struct and bit libraries: MIT, notices in their sources) | `lua/COPYRIGHT` | keydb-server |
-| rocksdb           | Apache-2.0 or GPLv2 (KeyDB uses it under Apache-2.0), plus BSD-3-Clause for code from LevelDB | `rocksdb/LICENSE.Apache`, `rocksdb/LICENSE.leveldb` | keydb-server with `ENABLE_FLASH=yes` |
+| linenoise         | BSD-2-Clause                                 | `linenoise/LICENSE`                    | refitdb-cli |
+| lua               | MIT (bundled cjson, cmsgpack, struct and bit libraries: MIT, notices in their sources) | `lua/COPYRIGHT` | refitdb-server |
+| rocksdb           | Apache-2.0 or GPLv2 (RefitDB uses it under Apache-2.0), plus BSD-3-Clause for code from LevelDB | `rocksdb/LICENSE.Apache`, `rocksdb/LICENSE.leveldb` | refitdb-server with `ENABLE_FLASH=yes` |
 
 Before adding or upgrading a dependency, check that its license is still
 compatible with BSD-3-Clause and update this table.
@@ -36,10 +36,10 @@ How to upgrade the above dependencies
 Jemalloc
 ---
 
-Jemalloc is modified with changes that allow us to implement the Redis
-active defragmentation logic. However this feature of Redis is not mandatory
-and Redis is able to understand if the Jemalloc version it is compiled
-against supports such Redis-specific modifications. So in theory, if you
+Jemalloc is modified with changes that allow us to implement the
+active defragmentation logic. However this feature is not mandatory
+and RefitDB is able to understand if the Jemalloc version it is compiled
+against supports such modifications. So in theory, if you
 are not interested in the active defragmentation, you can replace Jemalloc
 just following these steps:
 
@@ -51,7 +51,7 @@ just following these steps:
    Jemalloc configuration script is broken and will not work nested in another
    git repository.
 
-However note that we change Jemalloc settings via the `configure` script of Jemalloc using the `--with-lg-quantum` option, setting it to the value of 3 instead of 4. This provides us with more size classes that better suit the Redis data structures, in order to gain memory efficiency.
+However note that we change Jemalloc settings via the `configure` script of Jemalloc using the `--with-lg-quantum` option, setting it to the value of 3 instead of 4. This provides us with more size classes that better suit the RefitDB data structures, in order to gain memory efficiency.
 
 If you want to upgrade Jemalloc while also providing support for
 active defragmentation, in addition to the above steps you need to perform
@@ -61,25 +61,25 @@ the following additional steps:
    to add `#define JEMALLOC_FRAG_HINT`.
 6. Implement the function `je_get_defrag_hint()` inside `src/jemalloc.c`. You
    can see how it is implemented in the current Jemalloc source tree shipped
-   with Redis, and rewrite it according to the new Jemalloc internals, if they
+   with RefitDB, and rewrite it according to the new Jemalloc internals, if they
    changed, otherwise you could just copy the old implementation if you are
    upgrading just to a similar version of Jemalloc.
 
 Hiredis
 ---
 
-Hiredis uses the SDS string library, that must be the same version used inside Redis itself. Hiredis is also very critical for Sentinel. Historically Redis often used forked versions of hiredis in a way or the other. In order to upgrade it is advised to take a lot of care:
+Hiredis uses the SDS string library, that must be the same version used inside RefitDB itself. Hiredis is also very critical for Sentinel. Historically the server often used forked versions of hiredis in a way or the other. In order to upgrade it is advised to take a lot of care:
 
-1. Check with diff if hiredis API changed and what impact it could have in Redis.
-2. Make sure that the SDS library inside Hiredis and inside Redis are compatible.
-3. After the upgrade, run the Redis Sentinel test.
-4. Check manually that redis-cli and redis-benchmark behave as expected, since we have no tests for CLI utilities currently.
+1. Check with diff if hiredis API changed and what impact it could have in RefitDB.
+2. Make sure that the SDS library inside Hiredis and inside RefitDB are compatible.
+3. After the upgrade, run the Sentinel tests (`./runtest-sentinel`).
+4. Check manually that refitdb-cli and refitdb-benchmark behave as expected, since we have no tests for CLI utilities currently.
 
 Linenoise
 ---
 
 Linenoise is rarely upgraded as needed. The upgrade process is trivial since
-Redis uses a non modified version of linenoise, so to upgrade just do the
+RefitDB uses a non modified version of linenoise, so to upgrade just do the
 following:
 
 1. Remove the linenoise directory.
@@ -89,11 +89,11 @@ Lua
 ---
 
 We use Lua 5.1 and no upgrade is planned currently, since we don't want to break
-Lua scripts for new Lua features: in the context of Redis Lua scripts the
+Lua scripts for new Lua features: in the context of RefitDB Lua scripts the
 capabilities of 5.1 are usually more than enough, the release is rock solid,
 and we definitely don't want to break old scripts.
 
-So upgrading of Lua is up to the Redis project maintainers and should be a
+So upgrading of Lua is up to the RefitDB maintainers and should be a
 manual procedure performed by taking a diff between the different versions.
 
 Currently we have at least the following differences between official Lua 5.1

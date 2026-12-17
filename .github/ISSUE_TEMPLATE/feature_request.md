@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a feature for KeyDB
+about: Suggest a feature for RefitDB
 title: '[NEW]'
 labels: ''
 assignees: ''
