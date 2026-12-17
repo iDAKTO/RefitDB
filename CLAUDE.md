@@ -132,6 +132,10 @@ make MALLOC=libc OPTIMIZATION=-O1 -j$(nproc) \
 FLASH builds (`ENABLE_FLASH=yes`): RocksDB 7.9.2 needs `-include cstdint` with GCC 13+,
 passed through its `EXTRA_CXXFLAGS` in `deps/Makefile`. Do not remove it.
 
+After a header is removed or renamed, an incremental build fails with "No rule to
+make target '<header>.h'": the dependency files (`src/*.d`) of the previous build
+still list it. Run `make distclean` once.
+
 CI (`.github/workflows/ci.yml`) builds with `-Werror`: new code must compile without
 warnings. Build dependencies on Debian/Ubuntu are listed in the CI workflow.
 
@@ -184,6 +188,13 @@ Testing practice:
 - Report test results honestly. If a test fails, is flaky or could not be run (missing
   dependency, environment limit), say so explicitly; never claim a change is tested
   without running the tests.
+- When a test hangs, dump the threads of the stuck server before the suite gives
+  up and kills it: `sudo gdb -p <pid> -batch -ex 'thread apply all bt'`. The
+  server's port is in its config file under `tests/tmp/`, and the last
+  `### Starting test` line of its `stdout` names the test.
+- Do not compare test counts between two full suite runs: `integration/psync2`
+  draws its replication scenarios at random, so its number of tests varies
+  from one run to the next.
 - Sentinel with hostnames: `tests/sentinel/tests/12-hostname-ip-change.tcl` changes
   what a hostname resolves to by running the instances with a private `/etc/hosts`
   (`unshare --user --mount` and `mount --bind`, through `::exec_prefix` in
@@ -291,6 +302,8 @@ pkg/docker/test-image.sh keydb $(git rev-parse --short=8 HEAD)   # smoke tests
 - Run `test-image.sh` on the three images after any change in `pkg/docker/`, `src/Makefile`
   or `deps/`. It covers startup, non-root user, persistence, FLASH, `KEYDB_PASSWORD`,
   the license files and the BusyBox applet list of `distroless-compat`.
+- Build the images one at a time: each build compiles RocksDB, and parallel
+  builds can run out of memory.
 - Build quirks already handled, do not undo them: RocksDB 7.9.2 needs
   `-include cstdint` with GCC 13+ (`deps/Makefile`); static links need `librocksdb.a`
   before its libraries, `-lgcc_eh` before libunwind, and KeyDB's `zcalloc` renamed to
@@ -328,6 +341,16 @@ Update this list when one is fixed or found.
   data to receive, `getReplIndexFromOffset` maps its current and end offsets to
   the same index, so the loop writes 0 bytes forever and the replica times out.
   Not fixed yet.
+- Deadlock between forks and the async work queue (`server-threads` > 1): a
+  thread of `AsyncWorkQueue` waits for the fork lock (`aeThreadOnline`) while
+  holding the queue mutex, so a fork can freeze the whole server (BGSAVE, AOF
+  rewrite, `CONFIG SET appendonly yes`, full sync). Seen as a hang of
+  `unit/scripting` "EVAL timeout from AOF" in about 1 run out of 8 with
+  `--tls --config server-threads 3`; the stacks show `redisFork` in
+  `aeAcquireForkLock` and the other threads in `acquireRead`. A fix exists on
+  `dev` ("fix(threads): avoid a deadlock between forks and the async work
+  queue", with a regression test in `integration/rdb`); porting it to `main`
+  is on hold, pending a maintainers' decision.
 - `./runtest` empties `tests/tmp` when it starts, `--dont-clean` included: copy
   the server logs of a failed run elsewhere before running any other test.
 - `unit/auth` "For unauthenticated clients output buffer is limited" sometimes
