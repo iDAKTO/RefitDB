@@ -16,7 +16,7 @@ Files:
  src/t_zset.c
  src/ziplist.h
  src/intset.*
- src/redis-check-aof.c
+ src/redis-check-aof.cpp
  deps/hiredis/*
 Copyright:
  © 2009-2012 Pieter Noordhuis <pcnoordhuis@gmail.com>
