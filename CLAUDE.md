@@ -236,6 +236,15 @@ Porting code from another project (backports):
 - Name the source project, commit and branch in the commit message, for example
   "as upstream Redis does in f3304e009 (6.2 branch)".
 
+Third-party licenses:
+
+- `deps/README.md` lists the license of every dependency and which binaries link it.
+  Update it when adding or upgrading a dependency, and keep the dependency's license
+  file in its directory.
+- Binary packages must ship those license files. The Docker images do so in
+  `/usr/share/doc/keydb/` (see [Docker images](#docker-images)). The RPM and DEB
+  packages in `pkg/` only ship part of them (open work).
+
 ## Docker images
 
 `pkg/docker/` builds three images from the local sources (run from the repository root;
