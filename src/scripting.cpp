@@ -58,6 +58,7 @@ static const char *libraries_allow_list[] = {
 static const char *redis_api_allow_list[] = {
     "redis",
     "keydb", /* KeyDB alias of the 'redis' table */
+    "refitdb", /* RefitDB alias of the 'redis' table */
     "__redis__err__handler", /* error handler for eval, currently located on globals.
                                 Should move to registry. */
     "__redis__compare_helper", /* used by luaSortArray() */
@@ -1478,9 +1479,11 @@ void scriptingInit(int setup) {
 
     /* Finally set the table as 'redis' global var. */
     lua_setglobal(lua,"redis");
-    /* Set table as 'keydb' global var as well */
+    /* Set table as 'keydb' and 'refitdb' global vars as well */
     lua_getglobal(lua,"redis");
     lua_setglobal(lua,"keydb");
+    lua_getglobal(lua,"redis");
+    lua_setglobal(lua,"refitdb");
 
     /* Replace math.random and math.randomseed with our implementations. */
     lua_getglobal(lua,"math");

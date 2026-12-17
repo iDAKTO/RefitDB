@@ -275,6 +275,11 @@ struct redisCommand redisCommandTable[] = {
      "read-only fast @keyspace",
      0,NULL,1,-1,1,0,0,0},
 
+    /* RefitDB aliases of the keydb.* commands */
+    {"refitdb.mexists",mexistsCommand,-2,
+     "read-only fast @keyspace",
+     0,NULL,1,-1,1,0,0,0},
+
     {"setbit",setbitCommand,4,
      "write use-memory @bitmap",
      0,NULL,1,1,1,0,0,0},
@@ -1146,7 +1151,15 @@ struct redisCommand redisCommandTable[] = {
      "write use-memory",
      0,NULL,1,1,1,0,0,0},
 
+    {"refitdb.cron",cronCommand,-5,
+     "write use-memory",
+     0,NULL,1,1,1,0,0,0},
+
     {"keydb.hrename", hrenameCommand, 4,
+     "write fast @hash",
+     0,NULL,0,0,0,0,0,0},
+
+    {"refitdb.hrename", hrenameCommand, 4,
      "write fast @hash",
      0,NULL,0,0,0,0,0,0},
     
@@ -1159,6 +1172,14 @@ struct redisCommand redisCommandTable[] = {
      0,NULL,1,1,1,0,0,0},
     
     {"keydb.nhset",nhsetCommand,-3,
+     "read-only fast @hash",
+     0,NULL,1,1,1,0,0,0},
+
+    {"refitdb.nhget",nhgetCommand,-2,
+     "read-only fast @hash",
+     0,NULL,1,1,1,0,0,0},
+
+    {"refitdb.nhset",nhsetCommand,-3,
      "read-only fast @hash",
      0,NULL,1,1,1,0,0,0},
 
@@ -6372,7 +6393,7 @@ sds genRedisInfoString(const char *section) {
         }
     }
 
-    if (allsections || defsections || !strcasecmp(section,"keydb")) {
+    if (allsections || defsections || !strcasecmp(section,"keydb") || !strcasecmp(section,"refitdb")) {
         // Compute the MVCC depth
         int mvcc_depth = 0;
         for (int idb = 0; idb < cserver.dbnum; ++idb) {

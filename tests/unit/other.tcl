@@ -407,6 +407,42 @@ start_server {tags {"other"} overrides {always-show-logo yes}} {
     }
 }
 
+start_server {tags {"other"} overrides {hz 100}} {
+    # The fork is named RefitDB: refitdb.* commands, the Lua "refitdb" table
+    # and INFO refitdb are aliases of their keydb names, which still work.
+    test {refitdb.* commands are aliases of the keydb.* commands} {
+        r flushall
+        r set a 1
+        assert_equal {1 0} [r refitdb.mexists a b]
+        assert_equal [r keydb.mexists a b] [r refitdb.mexists a b]
+
+        r hset h f1 v
+        assert_equal 1 [r refitdb.hrename h f1 f2]
+        assert_equal {f2 v} [r hgetall h]
+
+        r refitdb.nhset nh v
+        assert_equal [r keydb.nhget nh] [r refitdb.nhget nh]
+
+        r refitdb.cron testjob single 0 1 {redis.call("incr", "cronkey")} 1 cronkey
+        wait_for_condition 50 100 {
+            [r get cronkey] eq 1
+        } else {
+            fail "refitdb.cron did not run the job"
+        }
+    }
+
+    test {The refitdb Lua table is an alias of the redis table} {
+        r set mykey myval
+        assert_equal myval [r eval {return refitdb.call('get', KEYS[1])} 1 mykey]
+        assert_equal 1 [r eval {return rawequal(refitdb, redis) and rawequal(keydb, redis)} 0]
+    }
+
+    test {INFO refitdb is an alias of INFO keydb} {
+        assert_match "*mvcc_depth:*" [r info refitdb]
+        assert_equal [r info keydb] [r info refitdb]
+    }
+}
+
 test {A configuration error message names RefitDB} {
     # multi-master without active-replica makes the server exit at startup
     # with a message that names the product.
