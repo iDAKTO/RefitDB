@@ -23,6 +23,14 @@ the `refitdb` Lua table and `INFO refitdb` are aliases. Do not rename these
 identifiers, and do not add `keydb-*` binary or package aliases. Also kept: the
 "KeyDB Specific" comments that mark what KeyDB added to Redis, and the changelogs.
 
+Names inherited from Redis also stay where they are not the product's name: code
+identifiers (`redisCommand`, `REDIS_*`, the `RedisModule_*` module API), source file
+names (`src/redis-cli.c`, ...), the Lua script errors ("Unknown Redis command called
+from Lua script", ...) that scripts may match, "since Redis X" mentions,
+`utils/redis-copy.rb`, `utils/redis-sha1.rb` and the RPM modules directory
+`/usr/lib64/redis/modules`. Messages, logs and help texts written for users name
+RefitDB.
+
 ## Hard rules
 
 These rules are mandatory and override any default behavior.
@@ -83,6 +91,9 @@ Guidelines:
   diff already shows what changed.
 - Breaking changes: add `!` after the type/scope and a `BREAKING CHANGE:` footer.
 - Reference issues in the footer (`Fixes #123`) when applicable.
+- Name the server RefitDB in the message ("RefitDB has no SPUBLISH"). Name KeyDB only
+  for facts about its past (KeyDB Pro, the KeyDB 6.2 base a port was adapted from) and
+  in kept identifiers (`keydb-fastsync`).
 
 Example:
 
@@ -170,6 +181,10 @@ warnings. Build dependencies on Debian/Ubuntu are listed in the CI workflow.
 ```
 
 TLS tests need `./utils/gen-test-certs.sh` first, a `BUILD_TLS=yes` build, and `tcl-tls`.
+The test certificates use the `refitdb.test` domain, which the allowlists of
+`unit/tls-name-validation` and `unit/tls-auditlog` match, wildcards (`client*.test`)
+included: change them together. With a wrong domain, the allowlist tests fail with
+"Can't start the Redis server", and the audit log tests pass without checking anything.
 
 `--only` takes the exact test name, not a pattern: `--only "*cmsgpack*"` silently skips
 every test. The test name is used as the glob pattern (`lsearch` in
@@ -234,7 +249,10 @@ Testing practice:
 - Keep public behavior compatible with Redis where RefitDB claims compatibility; any
   deliberate divergence must be documented.
 - New configuration options go in `src/config.cpp` and must be documented in
-  `refitdb.conf` with a short explanation and the default value.
+  `refitdb.conf` with a short explanation and the default value. Apply documentation
+  changes to the packaged copies too (`pkg/deb/conf/refitdb.conf` and
+  `pkg/rpm/refitdb_build/refitdb_rpm/etc/refitdb/refitdb.conf`), which differ from it
+  only in paths, daemonization, logging and the DH parameters comment.
 - Do not modify vendored code under `deps/` unless the task is specifically about it; such
   changes go in their own `build(...)` commit.
 
