@@ -410,7 +410,7 @@ Update this list when one is fixed or found.
   `deps/lua/src` (cjson, cmsgpack, bit, struct), all BSD/MIT with their notices in the
   sources.
 - The source and the packages still link to `docs.keydb.dev`, run by the previous
-  maintainers (startup logo, systemd units, README, LATENCY DOCTOR).
+  maintainers (systemd units, README, LATENCY DOCTOR).
 - Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
   (5c4246b554d9), so a client cannot grow memory with subscriptions past `maxmemory`.
   Valkey 7.2 does not, and with it a Sentinel cannot subscribe to the hello channel

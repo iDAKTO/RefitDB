@@ -244,7 +244,9 @@ proc wait_server_started {config_file stdout pid} {
     set maxiter [expr {120*1000/$checkperiod}] ; # Wait up to 2 minutes.
     set port_busy 0
     while 1 {
-        if {[regexp -- " PID: $pid" [exec cat $stdout]]} {
+        # Log lines start with "<pid>:<thread>:<role>"; this one is logged
+        # once the server listens.
+        if {[regexp -line -- "^${pid}:\[0-9\]+:\[A-Z\] .*Running mode=" [exec cat $stdout]]} {
             break
         }
         after $checkperiod

@@ -394,3 +394,15 @@ start_server {tags {"other"} overrides {enable-motd yes}} {
         }
     }
 }
+
+start_server {tags {"other"} overrides {always-show-logo yes}} {
+    test {The startup log shows no ASCII logo nor link to the former documentation} {
+        # The logo linked to docs.keydb.dev, run by the former maintainers.
+        # The server now logs a single line with its mode and port instead,
+        # even when always-show-logo is set.
+        set log [exec cat [srv 0 stdout]]
+        assert_match "*Running mode=standalone, port=*" $log
+        assert_equal -1 [string first {docs.keydb.dev} $log]
+        assert_equal -1 [string first {_-(+)-_} $log]
+    }
+}

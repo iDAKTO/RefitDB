@@ -6639,42 +6639,17 @@ void usage(void) {
     exit(1);
 }
 
-void redisAsciiArt(void) {
-#include "asciilogo.h"
-    size_t bufsize = 1024*16;
-    char *buf = (char*)zmalloc(bufsize, MALLOC_LOCAL);
+void logRunningMode(void) {
     const char *mode;
 
     if (g_pserver->cluster_enabled) mode = "cluster";
     else if (g_pserver->sentinel_mode) mode = "sentinel";
     else mode = "standalone";
 
-    /* Show the ASCII logo if: log file is stdout AND stdout is a
-     * tty AND syslog logging is disabled. Also show logo if the user
-     * forced us to do so via keydb.conf. */
-    int show_logo = ((!g_pserver->syslog_enabled &&
-                      g_pserver->logfile[0] == '\0' &&
-                      isatty(fileno(stdout))) ||
-                     g_pserver->always_show_logo);
-
-    if (!show_logo) {
-        serverLog(LL_NOTICE,
-            "Running mode=%s, port=%d.",
-            mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port
-        );
-    } else {
-        snprintf(buf,bufsize,ascii_logo,
-            KEYDB_REAL_VERSION,
-            redisGitSHA1(),
-            strtol(redisGitDirty(),NULL,10) > 0,
-            (sizeof(long) == 8) ? "64" : "32",
-            mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port,
-            (long) getpid()
-        );
-        serverLogRaw(LL_NOTICE|LL_RAW,buf);
-    }
-
-    zfree(buf);
+    serverLog(LL_NOTICE,
+        "Running mode=%s, port=%d.",
+        mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port
+    );
 }
 
 int changeBindAddr(sds *addrlist, int addrlist_len, bool fFirstCall) {
@@ -7688,7 +7663,7 @@ int main(int argc, char **argv) {
 
     if (background || cserver.pidfile) createPidFile();
     if (cserver.set_proc_title) redisSetProcTitle(NULL);
-    redisAsciiArt();
+    logRunningMode();
     checkTcpBacklogSettings();
 
     if (!g_pserver->sentinel_mode) {

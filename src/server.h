@@ -2311,7 +2311,7 @@ struct redisServer {
     char runid[CONFIG_RUN_ID_SIZE+1];  /* ID always different at every exec. */
     int sentinel_mode;          /* True if this instance is a Sentinel. */
     size_t initial_memory_usage; /* Bytes used after initialization. */
-    int always_show_logo;       /* Show logo even for non-stdout logging. */
+    int always_show_logo;       /* Unused: the ASCII logo was removed */
     char *ignore_warnings;      /* Config: warnings that should be ignored. */
     pause_type client_pause_type;      /* True if clients are currently paused */
     /* Modules */
