@@ -10,7 +10,7 @@
 package require Tcl 8.5
 
 set tcl_precision 17
-source ../support/keydb.tcl
+source ../support/refitdb.tcl
 source ../support/util.tcl
 source ../support/server.tcl
 source ../support/test.tcl
@@ -38,7 +38,7 @@ set ::exec_prefix {} ; # Command and arguments that instances are executed with.
 
 if {[catch {cd tmp}]} {
     puts "tmp directory not found."
-    puts "Please run this test from the KeyDB source root."
+    puts "Please run this test from the RefitDB source root."
     exit 1
 }
 
@@ -46,9 +46,9 @@ if {[catch {cd tmp}]} {
 # the provided configuration file. Returns the PID of the process.
 proc exec_instance {type dirname cfgfile} {
     if {$type eq "redis"} {
-        set prgname keydb-server
+        set prgname refitdb-server
     } elseif {$type eq "sentinel"} {
-        set prgname keydb-sentinel
+        set prgname refitdb-sentinel
     } else {
         error "Unknown instance type."
     }
@@ -98,7 +98,7 @@ proc spawn_instance {type base_port count {conf {}} {base_conf_file ""}} {
             puts $cfg [format "tls-key-file %s/../../tls/server.key" [pwd]]
             puts $cfg [format "tls-client-cert-file %s/../../tls/client.crt" [pwd]]
             puts $cfg [format "tls-client-key-file %s/../../tls/client.key" [pwd]]
-            puts $cfg [format "tls-dh-params-file %s/../../tls/keydb.dh" [pwd]]
+            puts $cfg [format "tls-dh-params-file %s/../../tls/refitdb.dh" [pwd]]
             puts $cfg [format "tls-ca-cert-file %s/../../tls/ca.crt" [pwd]]
             puts $cfg "loglevel debug"
         } else {
@@ -308,14 +308,14 @@ proc pause_on_error {} {
         set cmd [lindex $argv 0]
         if {$cmd eq {continue}} {
             break
-        } elseif {$cmd eq {show-keydb-logs}} {
+        } elseif {$cmd eq {show-refitdb-logs}} {
             set count 10
             set instance {}
             if {[lindex $argv 1] ne {}} {set count [lindex $argv 1]}
             if {[lindex $argv 2] ne {}} {set instance [lindex $argv 2]}
             foreach_redis_id id {
                 if {$instance eq $id || $instance eq {}} {
-                    puts "=== KeyDB $id ===="
+                    puts "=== RefitDB $id ===="
                     puts [exec tail -$count redis_$id/log.txt]
                     puts "---------------------\n"
                 }
@@ -330,7 +330,7 @@ proc pause_on_error {} {
             }
         } elseif {$cmd eq {ls}} {
             foreach_redis_id id {
-                puts -nonewline "KeyDB $id"
+                puts -nonewline "RefitDB $id"
                 set errcode [catch {
                     set str {}
                     append str "@[RI $id tcp_port]: "
@@ -361,13 +361,13 @@ proc pause_on_error {} {
                 }
             }
         } elseif {$cmd eq {help}} {
-            puts "ls                     List Sentinel and KeyDB instances."
+            puts "ls                     List Sentinel and RefitDB instances."
             puts "show-sentinel-logs \[N\] Show latest N lines of logs."
-            puts "show-keydb-logs \[N\] \[id\]    Show latest N lines of logs of server id."
+            puts "show-refitdb-logs \[N\] \[id\]    Show latest N lines of logs of server id."
             puts "S <id> cmd ... arg     Call command in Sentinel <id>."
-            puts "R <id> cmd ... arg     Call command in KeyDB <id>."
+            puts "R <id> cmd ... arg     Call command in RefitDB <id>."
             puts "SI <id> <field>        Show Sentinel <id> INFO <field>."
-            puts "RI <id> <field>        Show KeyDB <id> INFO <field>."
+            puts "RI <id> <field>        Show RefitDB <id> INFO <field>."
             puts "continue               Resume test."
         } else {
             set errcode [catch {eval $line} retval]

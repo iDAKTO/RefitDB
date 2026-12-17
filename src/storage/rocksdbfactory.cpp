@@ -115,7 +115,7 @@ RocksDBStorageFactory::RocksDBStorageFactory(const char *dbfile, int dbnum, cons
                 SymVer ver = parseVersion(strVersion.c_str());
                 auto cmp = compareVersion(&ver);
                 if (cmp == NewerVersion)
-                    throw "Cannot load FLASH database created by newer version of KeyDB";
+                    throw "Cannot load FLASH database created by newer version of RefitDB";
                 if (cmp == IncompatibleVersion)
                     throw "Cannot load FLASH database from before 6.3.4";
                 if (cmp == OlderVersion)
@@ -133,7 +133,7 @@ RocksDBStorageFactory::~RocksDBStorageFactory()
 
 void RocksDBStorageFactory::setVersion(rocksdb::ColumnFamilyHandle *handle)
 {
-    auto status = m_spdb->Put(rocksdb::WriteOptions(), handle, rocksdb::Slice(version_key, sizeof(version_key)), rocksdb::Slice(KEYDB_REAL_VERSION, strlen(KEYDB_REAL_VERSION)+1));
+    auto status = m_spdb->Put(rocksdb::WriteOptions(), handle, rocksdb::Slice(version_key, sizeof(version_key)), rocksdb::Slice(REFITDB_REAL_VERSION, strlen(REFITDB_REAL_VERSION)+1));
     if (!status.ok())
         throw status.ToString();
 }

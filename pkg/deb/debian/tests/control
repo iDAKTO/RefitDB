@@ -1,8 +1,8 @@
-Tests: 0001-keydb-cli
+Tests: 0001-refitdb-cli
 
 Tests: 0002-benchmark
 
-Tests: 0003-keydb-check-aof
+Tests: 0003-refitdb-check-aof
 
-Tests: 0004-keydb-check-rdb
+Tests: 0004-refitdb-check-rdb
 Restrictions: needs-root

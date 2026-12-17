@@ -264,7 +264,7 @@ public:
                 printTrace();
 #endif
 #endif
-                serverLog(3 /*LL_WARNING*/, "!!! KeyDB Will Now Crash !!!");
+                serverLog(3 /*LL_WARNING*/, "!!! RefitDB Will Now Crash !!!");
                 _serverPanic(__FILE__, __LINE__, "Deadlock detected");
             }
 

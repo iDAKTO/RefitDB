@@ -228,7 +228,7 @@ int clusterLoadConfig(char *filename) {
             } else if (!strcasecmp(s,"noflags")) {
                 /* nothing to do */
             } else {
-                serverPanic("Unknown flag in KeyDB cluster config file");
+                serverPanic("Unknown flag in RefitDB cluster config file");
             }
             if (p) s = p+1;
         }
@@ -430,7 +430,7 @@ int clusterLockConfig(char *filename) {
         if (errno == EWOULDBLOCK) {
             serverLog(LL_WARNING,
                  "Sorry, the cluster configuration file %s is already used "
-                 "by a different KeyDB Cluster node. Please make sure that "
+                 "by a different RefitDB Cluster node. Please make sure that "
                  "different nodes use different cluster configuration "
                  "files.", filename);
         } else {
@@ -549,10 +549,10 @@ void clusterInit(void) {
      * us from trying to use a too-high cluster port number. */
     int port = g_pserver->tls_cluster ? g_pserver->tls_port : g_pserver->port;
     if (port > (65535-CLUSTER_PORT_INCR)) {
-        serverLog(LL_WARNING, "KeyDB port number too high. "
+        serverLog(LL_WARNING, "RefitDB port number too high. "
                    "Cluster communication port is 10,000 port "
-                   "numbers higher than your KeyDB port. "
-                   "Your KeyDB port number must be 55535 or less.");
+                   "numbers higher than your RefitDB port. "
+                   "Your RefitDB port number must be 55535 or less.");
         exit(1);
     }
     if (listenToPort(port+CLUSTER_PORT_INCR, &g_pserver->cfd,  0 /*fReusePort*/, 0 /*fFirstListen*/) == C_ERR) {
@@ -561,7 +561,7 @@ void clusterInit(void) {
     
     serverAssert(serverTL == &g_pserver->rgthreadvar[IDX_EVENT_LOOP_MAIN]);
     if (createSocketAcceptHandler(&g_pserver->cfd, clusterAcceptHandler) != C_OK) {
-        serverPanic("Unrecoverable error creating KeyDB Cluster socket accept handler.");
+        serverPanic("Unrecoverable error creating RefitDB Cluster socket accept handler.");
     }
 
     /* The slots -> keys map is a radix tree. Initialize it here. */
@@ -1235,7 +1235,7 @@ void clusterHandleConfigEpochCollision(clusterNode *sender) {
  * about the node we want to remove, we don't re-add it before some time.
  *
  * Currently the CLUSTER_BLACKLIST_TTL is set to 1 minute, this means
- * that keydb-trib has 60 seconds to send CLUSTER FORGET messages to nodes
+ * that redis-trib has 60 seconds to send CLUSTER FORGET messages to nodes
  * in the cluster without dealing with the problem of other nodes re-adding
  * back the node to nodes we already sent the FORGET command to.
  *
@@ -1716,7 +1716,7 @@ void clusterUpdateSlotsConfigWith(clusterNode *sender, uint64_t senderConfigEpoc
             if (g_pserver->cluster->slots[j] == sender) continue;
 
             /* The slot is in importing state, it should be modified only
-             * manually via keydb-trib (example: a resharding is in progress
+             * manually via redis-trib (example: a resharding is in progress
              * and the migrating side slot was already closed and is advertising
              * a new config. We still want the slot to be closed manually). */
             if (g_pserver->cluster->importing_slots_from[j]) continue;
@@ -4104,7 +4104,7 @@ void clusterUpdateState(void) {
  *    B) If according to our config other nodes are already in charge for
  *       this slots, we set the slots as IMPORTING from our point of view
  *       in order to justify we have those slots, and in order to make
- *       keydb-trib aware of the issue, so that it can try to fix it.
+ *       redis-trib aware of the issue, so that it can try to fix it.
  * 2) If we find data in a DB different than DB0 we return C_ERR to
  *    signal the caller it should quit the server with an error message
  *    or take other actions.

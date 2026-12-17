@@ -4,4 +4,4 @@
 
 set -eu
 
-keydb-benchmark -P 10
+refitdb-benchmark -P 10

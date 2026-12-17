@@ -1,0 +1,40 @@
+[Unit]
+Description=Advanced key-value store
+After=network.target
+Documentation=man:refitdb-sentinel(1)
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/refitdb-sentinel /etc/refitdb/sentinel.conf
+ExecStop=/bin/kill -s TERM $MAINPID
+PIDFile=/var/run/sentinel/refitdb-sentinel.pid
+TimeoutStopSec=0
+Restart=always
+User=refitdb
+Group=refitdb
+RuntimeDirectory=sentinel
+RuntimeDirectoryMode=2755
+
+UMask=007
+PrivateTmp=yes
+LimitNOFILE=65535
+PrivateDevices=yes
+ProtectHome=yes
+ReadOnlyDirectories=/
+ReadWriteDirectories=-/var/lib/refitdb
+ReadWriteDirectories=-/var/log/refitdb
+ReadWriteDirectories=-/var/run/sentinel
+
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_SETGID CAP_SETUID CAP_SYS_RESOURCE
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# refitdb-sentinel can write to its own config file when in cluster mode so we
+# permit writing there by default. If you are not using this feature, it is
+# recommended that you replace the following lines with "ProtectSystem=full".
+ProtectSystem=true
+ReadWriteDirectories=-/etc/refitdb
+
+[Install]
+WantedBy=multi-user.target
+Alias=sentinel.service

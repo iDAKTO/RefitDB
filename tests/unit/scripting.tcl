@@ -1503,13 +1503,13 @@ start_server {tags {"scripting needs:debug external:skip"}} {
         r script debug sync
         r eval {return 'hello'} 0
         catch {r 'hello\0world'} e
-        assert_match {*Unknown Redis Lua debugger command*} $e
+        assert_match {*Unknown RefitDB Lua debugger command*} $e
         catch {r 'hello\0'} e
-        assert_match {*Unknown Redis Lua debugger command*} $e
+        assert_match {*Unknown RefitDB Lua debugger command*} $e
         catch {r '\0hello'} e
-        assert_match {*Unknown Redis Lua debugger command*} $e
+        assert_match {*Unknown RefitDB Lua debugger command*} $e
         catch {r '\0hello\0'} e
-        assert_match {*Unknown Redis Lua debugger command*} $e
+        assert_match {*Unknown RefitDB Lua debugger command*} $e
     }
 }
 
@@ -1616,7 +1616,7 @@ start_server {tags {"scripting external:skip"}} {
             fail "The second client's session did not finish: [string map {"\r\n" " "} $buf]"
         }
         fconfigure $ch -blocking 1
-        assert_no_match {*Unknown Redis Lua debugger command*} $buf
+        assert_no_match {*Unknown RefitDB Lua debugger command*} $buf
         $rd2 close
     }
 

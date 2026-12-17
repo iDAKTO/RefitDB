@@ -1,0 +1,8 @@
+#!/bin/sh
+#
+# Show the INFO from "refitdb-cli"
+
+set -eu
+
+refitdb-cli INFO
+refitdb-cli LOLWUT

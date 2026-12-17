@@ -63,7 +63,6 @@
 #include "anet.h"
 #include "ae.h"
 #include "storage.h"
-#include "motd.h"
 #include "cli_common.h"
 #include "mt19937-64.h"
 
@@ -102,8 +101,6 @@ int spectrum_palette_size;
 
 int g_fInCrash = 0;
 
-const char *motd_url = "http://api.keydb.dev/motd/motd_cli.txt";
-const char *motd_cache_file = "/.keydb-cli-motd";
 
 /*------------------------------------------------------------------------------
  * Utility functions
@@ -314,7 +311,7 @@ static int helpEntriesLen;
 
 static sds cliVersion(void) {
     sds version;
-    version = sdscatprintf(sdsempty(), "%s", KEYDB_REAL_VERSION);
+    version = sdscatprintf(sdsempty(), "%s", REFITDB_REAL_VERSION);
 
     /* Add git commit and working tree status when available */
     if (strtoll(redisGitSHA1(),NULL,16)) {
@@ -428,14 +425,14 @@ static void cliOutputCommandHelp(struct commandHelp *help, int group) {
 static void cliOutputGenericHelp(void) {
     sds version = cliVersion();
     printf(
-        "keydb-cli %s\n"
-        "To get help about Redis commands type:\n"
+        "refitdb-cli %s\n"
+        "To get help about RefitDB commands type:\n"
         "      \"help @<group>\" to get a list of commands in <group>\n"
         "      \"help <command>\" for help on <command>\n"
         "      \"help <tab>\" to get a list of possible help topics\n"
         "      \"quit\" to exit\n"
         "\n"
-        "To set keydb-cli preferences:\n"
+        "To set refitdb-cli preferences:\n"
         "      \":set hints\" enable online hints\n"
         "      \":set nohints\" disable online hints\n"
         "Set your preferences in ~/.redisclirc\n",
@@ -692,7 +689,7 @@ static int cliConnect(int flags) {
 
         if (context->err) {
             if (!(flags & CC_QUIET)) {
-                fprintf(stderr,"Could not connect to Redis at ");
+                fprintf(stderr,"Could not connect to RefitDB at ");
                 if (config.hostsocket == NULL ||
                     (config.cluster_mode && config.cluster_reissue_command))
                 {
@@ -1601,11 +1598,12 @@ static int parseOptions(int argc, char **argv) {
 #endif
         } else if (!strcmp(argv[i],"-v") || !strcmp(argv[i], "--version")) {
             sds version = cliVersion();
-            printf("keydb-cli %s\n", version);
+            printf("refitdb-cli %s\n", version);
             sdsfree(version);
             exit(0);
         } else if (!strcmp(argv[i],"--no-motd")) {
-            config.disable_motd = 1;
+            /* Ignored: the message of the day was removed. Still accepted
+             * so that existing scripts keep working. */
         } else if (!strcmp(argv[i],"-3")) {
             config.resp3 = 1;
         } else if (!strcmp(argv[i],"--show-pushes") && !lastarg) {
@@ -1695,9 +1693,9 @@ static sds readArgFromStdin(void) {
 static void usage(void) {
     sds version = cliVersion();
     fprintf(stderr,
-"keydb-cli %s\n"
+"refitdb-cli %s\n"
 "\n"
-"Usage: keydb-cli [OPTIONS] [cmd [arg [arg ...]]]\n"
+"Usage: refitdb-cli [OPTIONS] [cmd [arg [arg ...]]]\n"
 "  -h <hostname>      Server hostname (default: 127.0.0.1).\n"
 "  -p <port>          Server port (default: 6379).\n"
 "  -s <socket>        Server socket (overrides hostname and port).\n"
@@ -1766,17 +1764,17 @@ static void usage(void) {
 "  --replica          Simulate a replica showing commands received from the master.\n"
 "  --rdb <filename>   Transfer an RDB dump from remote server to local file.\n"
 "                     Use filename of \"-\" to write to stdout.\n"
-"  --pipe             Transfer raw KeyDB protocol from stdin to server.\n"
+"  --pipe             Transfer raw RefitDB protocol from stdin to server.\n"
 "  --pipe-timeout <n> In --pipe mode, abort with error if after sending all data.\n"
 "                     no reply is received within <n> seconds.\n"
 "                     Default timeout: %d. Use 0 to wait forever.\n",
     REDIS_CLI_DEFAULT_PIPE_TIMEOUT);
     fprintf(stderr,
-"  --bigkeys          Sample KeyDB keys looking for keys with many elements (complexity).\n"
-"  --memkeys          Sample KeyDB keys looking for keys consuming a lot of memory.\n"
-"  --memkeys-samples <n> Sample KeyDB keys looking for keys consuming a lot of memory.\n"
+"  --bigkeys          Sample RefitDB keys looking for keys with many elements (complexity).\n"
+"  --memkeys          Sample RefitDB keys looking for keys consuming a lot of memory.\n"
+"  --memkeys-samples <n> Sample RefitDB keys looking for keys consuming a lot of memory.\n"
 "                     And define number of key elements to sample\n"
-"  --hotkeys          Sample KeyDB keys looking for hot keys.\n"
+"  --hotkeys          Sample RefitDB keys looking for hot keys.\n"
 "                     only works when maxmemory-policy is *lfu.\n"
 "  --scan             List all keys using the SCAN command.\n"
 "  --pattern <pat>    Keys pattern when using the --scan, --bigkeys or --hotkeys\n"
@@ -1786,7 +1784,7 @@ static void usage(void) {
 "  --intrinsic-latency <sec> Run a test to measure intrinsic system latency.\n"
 "                     The test will run for the specified amount of seconds.\n"
 "  --eval <file>      Send an EVAL command using the Lua script at <file>.\n"
-"  --ldb              Used with --eval enable the Redis Lua debugger.\n"
+"  --ldb              Used with --eval enable the RefitDB Lua debugger.\n"
 "  --ldb-sync-mode    Like --ldb but uses the synchronous Lua debugger, in\n"
 "                     this mode the server is blocked and script changes are\n"
 "                     not rolled back from the server memory.\n"
@@ -1805,17 +1803,17 @@ static void usage(void) {
 "  Use --cluster help to list all available cluster manager commands.\n"
 "\n"
 "Examples:\n"
-"  cat /etc/passwd | keydb-cli -x set mypasswd\n"
-"  keydb-cli get mypasswd\n"
-"  keydb-cli -r 100 lpush mylist x\n"
-"  keydb-cli -r 100 -i 1 info | grep used_memory_human:\n"
-"  keydb-cli --quoted-input set '\"null-\\x00-separated\"' value\n"
-"  keydb-cli --eval myscript.lua key1 key2 , arg1 arg2 arg3\n"
-"  keydb-cli --scan --pattern '*:12345*'\n"
+"  cat /etc/passwd | refitdb-cli -x set mypasswd\n"
+"  refitdb-cli get mypasswd\n"
+"  refitdb-cli -r 100 lpush mylist x\n"
+"  refitdb-cli -r 100 -i 1 info | grep used_memory_human:\n"
+"  refitdb-cli --quoted-input set '\"null-\\x00-separated\"' value\n"
+"  refitdb-cli --eval myscript.lua key1 key2 , arg1 arg2 arg3\n"
+"  refitdb-cli --scan --pattern '*:12345*'\n"
 "\n"
 "  (Note: when using --eval the comma separates KEYS[] from ARGV[] items)\n"
 "\n"
-"When no command is given, keydb-cli starts in interactive mode.\n"
+"When no command is given, refitdb-cli starts in interactive mode.\n"
 "Type \"help\" in interactive mode for information on available commands\n"
 "and settings.\n"
 "\n");
@@ -1929,12 +1927,12 @@ void cliSetPreferences(char **argv, int argc, int interactive) {
         if (!strcasecmp(argv[1],"hints")) pref.hints = 1;
         else if (!strcasecmp(argv[1],"nohints")) pref.hints = 0;
         else {
-            printf("%sunknown keydb-cli preference '%s'\n",
+            printf("%sunknown refitdb-cli preference '%s'\n",
                 interactive ? "" : ".redisclirc: ",
                 argv[1]);
         }
     } else {
-        printf("%sunknown keydb-cli internal command '%s'\n",
+        printf("%sunknown refitdb-cli internal command '%s'\n",
             interactive ? "" : ".redisclirc: ",
             argv[0]);
     }
@@ -2006,7 +2004,7 @@ static void repl(void) {
                 repeat = strtol(argv[0], &endptr, 10);
                 if (argc > 1 && *endptr == '\0') {
                     if (errno == ERANGE || errno == EINVAL || repeat <= 0) {
-                        fputs("Invalid keydb-cli repeat command option value.\n", stdout);
+                        fputs("Invalid refitdb-cli repeat command option value.\n", stdout);
                         sdsfreesplitres(argv, argc);
                         linenoiseFree(line);
                         continue;
@@ -2538,7 +2536,7 @@ static int clusterManagerNodeConnect(clusterManagerNode *node) {
         }
     }
     if (node->context->err) {
-        fprintf(stderr,"Could not connect to KeyDB at ");
+        fprintf(stderr,"Could not connect to RefitDB at ");
         fprintf(stderr,"%s:%d: %s\n", node->ip, node->port,
                 node->context->errstr);
         redisFree(node->context);
@@ -4141,7 +4139,7 @@ int clusterManagerFixOpenSlot(int slot) {
                     CLUSTER_MANAGER_CMD_FLAG_FIX_WITH_UNREACHABLE_MASTERS;
 
     if (cluster_manager.unreachable_masters > 0 && !force_fix) {
-        clusterManagerLogWarn("*** Fixing open slots with %d unreachable masters is dangerous: keydb-cli will assume that slots about masters that are not reachable are not covered, and will try to reassign them to the reachable nodes. This can cause data loss and is rarely what you want to do. If you really want to proceed use the --cluster-fix-with-unreachable-masters option.\n", cluster_manager.unreachable_masters);
+        clusterManagerLogWarn("*** Fixing open slots with %d unreachable masters is dangerous: refitdb-cli will assume that slots about masters that are not reachable are not covered, and will try to reassign them to the reachable nodes. This can cause data loss and is rarely what you want to do. If you really want to proceed use the --cluster-fix-with-unreachable-masters option.\n", cluster_manager.unreachable_masters);
         exit(1);
     }
 
@@ -4457,7 +4455,7 @@ int clusterManagerFixOpenSlot(int slot) {
         } else {
 unhandled_case:
             success = 0;
-            clusterManagerLogErr("[ERR] Sorry, keydb-cli can't fix this slot "
+            clusterManagerLogErr("[ERR] Sorry, refitdb-cli can't fix this slot "
                                  "yet (work in progress). Slot is set as "
                                  "migrating in %s, as importing in %s, "
                                  "owner is %s:%d\n", migrating_str,
@@ -4679,7 +4677,7 @@ static void clusterManagerPrintNotClusterNodeError(clusterManagerNode *node,
     clusterManagerLogErr("[ERR] Node %s:%d %s\n", node->ip, node->port, msg);
 }
 
-/* Execute keydb-cli in Cluster Manager mode */
+/* Execute refitdb-cli in Cluster Manager mode */
 static void clusterManagerMode(clusterManagerCommandProc *proc) {
     int argc = config.cluster_manager_command.argc;
     char **argv = config.cluster_manager_command.argv;
@@ -4745,7 +4743,7 @@ static int clusterManagerCommandCreate(int argc, char **argv) {
     if (masters_count < 3) {
         clusterManagerLogErr(
             "*** ERROR: Invalid configuration for cluster creation.\n"
-            "*** KeyDB Cluster requires at least 3 master nodes.\n"
+            "*** RefitDB Cluster requires at least 3 master nodes.\n"
             "*** This is not possible with %d nodes and %d replicas per node.",
             node_len, replicas);
         clusterManagerLogErr("\n*** At least %d nodes are required.\n",
@@ -5635,7 +5633,7 @@ static int clusterManagerCommandImport(int argc, char **argv) {
     redisContext *src_ctx = redisConnectWithTimeout(src_ip, src_port, tv);
     if (src_ctx->err) {
         success = 0;
-        fprintf(stderr,"Could not connect to KeyDB at %s:%d: %s.\n", src_ip,
+        fprintf(stderr,"Could not connect to RefitDB at %s:%d: %s.\n", src_ip,
                 src_port, src_ctx->errstr);
         goto cleanup;
     }
@@ -7347,16 +7345,6 @@ int main(int argc, char **argv) {
 
     /* Start interactive mode when no command is provided */
     if (argc == 0 && !config.eval) {
-        /* Show the message of the day if we are interactive */
-        if (config.output == OUTPUT_STANDARD && !config.disable_motd) {
-            /*enable_motd=1 will retrieve the message of today using CURL*/
-            char *szMotd = fetchMOTD(1 /* cache */, 1 /* enable_motd */);
-            if (szMotd != NULL) {
-                printf("Message of the day:\n  %s\n", szMotd);
-                sdsfree(szMotd);
-            }
-        }
-
         /* Ignore SIGPIPE in interactive mode to force a reconnect */
         signal(SIGPIPE, SIG_IGN);
 

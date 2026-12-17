@@ -40,7 +40,7 @@
 #include <sys/sysinfo.h>
 #endif
 
-const char *KEYDB_SET_VERSION = KEYDB_REAL_VERSION;
+const char *REFITDB_SET_VERSION = REFITDB_REAL_VERSION;
 size_t g_semiOrderedSetTargetBucketSize = 0;    // Its a header only class so nowhere else for this to go
 
 /*-----------------------------------------------------------------------------
@@ -363,7 +363,7 @@ bool initializeStorageProvider(const char **err)
             adjustOpenFilesLimit();
             g_pserver->m_pstorageFactory = CreateRocksDBStorageFactory(g_sdsArgs, cserver.dbnum, cserver.storage_conf, cserver.storage_conf ? strlen(cserver.storage_conf) : 0);
 #else
-            serverLog(LL_WARNING, "To use the flash storage provider please compile KeyDB with ENABLE_FLASH=yes");
+            serverLog(LL_WARNING, "To use the flash storage provider please compile RefitDB with ENABLE_FLASH=yes");
             serverLog(LL_WARNING, "Exiting due to the use of an unsupported storage provider");
             exit(EXIT_FAILURE);
 #endif
@@ -406,7 +406,7 @@ bool initializeStorageProvider(const char **err)
     {
         serverLog(LL_WARNING, "ERROR: Failed to initialize %s storage provider. Details to follow below.", g_sdsProvider);
         serverLog(LL_WARNING, "\t%s", str.c_str());
-        serverLog(LL_WARNING, "KeyDB cannot start. Exiting.");
+        serverLog(LL_WARNING, "RefitDB cannot start. Exiting.");
         exit(EXIT_FAILURE);
     }
 }
@@ -715,7 +715,7 @@ void loadServerConfigFromString(char *config) {
 #ifdef USE_MEMKIND
             storage_init(argv[1], g_pserver->maxmemory);
 #else
-            err = "KeyDB not compliled with scratch-file support.";
+            err = "RefitDB not compliled with scratch-file support.";
             goto loaderr;
 #endif
         } else if ((!strcasecmp(argv[0],"server-threads") || !strcasecmp(argv[0],"io-threads")) && argc == 2) {
@@ -780,8 +780,8 @@ void loadServerConfigFromString(char *config) {
             for (int i = 1; i < argc; i++)
                 g_pserver->tls_auditlog_blocklist.emplace(argv[i], strlen(argv[i]));
         } else if (!strcasecmp(argv[0], "version-override") && argc == 2) {
-            KEYDB_SET_VERSION = zstrdup(argv[1]);
-            serverLog(LL_WARNING, "Warning version is overriden to: %s\n", KEYDB_SET_VERSION);
+            REFITDB_SET_VERSION = zstrdup(argv[1]);
+            serverLog(LL_WARNING, "Warning version is overriden to: %s\n", REFITDB_SET_VERSION);
         } else if (!strcasecmp(argv[0],"testmode") && argc == 2){
             g_fTestMode = yesnotoi(argv[1]);
         } else if (!strcasecmp(argv[0],"rdbfuzz-mode")) {
@@ -818,8 +818,8 @@ void loadServerConfigFromString(char *config) {
     return;
 
 loaderr:
-    fprintf(stderr, "\n*** FATAL CONFIG FILE ERROR (KeyDB %s) ***\n",
-        KEYDB_REAL_VERSION);
+    fprintf(stderr, "\n*** FATAL CONFIG FILE ERROR (RefitDB %s) ***\n",
+        REFITDB_REAL_VERSION);
     fprintf(stderr, "Reading the configuration file, at line %d\n", linenum);
     fprintf(stderr, ">>> '%s'\n", lines[i]);
     fprintf(stderr, "%s\n", err);
@@ -1512,7 +1512,7 @@ void rewriteConfigRewriteLine(struct rewriteConfigState *state, const char *opti
 }
 
 /* Write the long long 'bytes' value as a string in a way that is parsable
- * inside keydb.conf. If possible uses the GB, MB, KB notation. */
+ * inside refitdb.conf. If possible uses the GB, MB, KB notation. */
 int rewriteConfigFormatMemory(char *buf, size_t len, long long bytes) {
     int gb = 1024*1024*1024;
     int mb = 1024*1024;
@@ -1696,7 +1696,7 @@ void rewriteConfigDirOption(struct rewriteConfigState *state) {
 void rewriteConfigSlaveofOption(struct rewriteConfigState *state, const char *option) {
     /* If this is a master, we want all the slaveof config options
     * in the file to be removed. Note that if this is a cluster instance
-    * we don't want a slaveof directive inside keydb.conf. */
+    * we don't want a slaveof directive inside refitdb.conf. */
     if (g_pserver->cluster_enabled || listLength(g_pserver->masters) == 0) {
         rewriteConfigMarkAsProcessed(state,option);
         return;
@@ -1961,7 +1961,7 @@ int rewriteConfig(char *path, int force_all) {
     rewriteConfigNotifykeyspaceeventsOption(state);
     rewriteConfigClientoutputbufferlimitOption(state);
     rewriteConfigYesNoOption(state,"active-replica",g_pserver->fActiveReplica,CONFIG_DEFAULT_ACTIVE_REPLICA);
-    rewriteConfigStringOption(state, "version-override",KEYDB_SET_VERSION,KEYDB_REAL_VERSION);
+    rewriteConfigStringOption(state, "version-override",REFITDB_SET_VERSION,REFITDB_REAL_VERSION);
     rewriteConfigOOMScoreAdjValuesOption(state);
 
     if (!g_pserver->tls_allowlist.empty()) {
@@ -2453,8 +2453,8 @@ static int isValidActiveDefrag(int val, const char **err) {
 #ifndef HAVE_DEFRAG
     if (val) {
         *err = "Active defragmentation cannot be enabled: it "
-               "requires a KeyDB server compiled with a modified Jemalloc "
-               "like the one shipped by default with the KeyDB source "
+               "requires a RefitDB server compiled with a modified Jemalloc "
+               "like the one shipped by default with the RefitDB source "
                "distribution";
         return 0;
     }
@@ -2668,7 +2668,7 @@ static int updateMaxclients(long long val, long long prev, const char **err) {
             if (aeResizeSetSize(aeGetCurrentEventLoop(),
                 g_pserver->maxclients + CONFIG_FDSET_INCR) == AE_ERR)
             {
-                *err = "The event loop API used by KeyDB is not able to handle the specified number of clients";
+                *err = "The event loop API used by RefitDB is not able to handle the specified number of clients";
                 return 0;
             }
             serverLog(LL_DEBUG,"Successfully changed the setsize for current thread %d", ielFromEventLoop(aeGetCurrentEventLoop()));
@@ -2792,7 +2792,7 @@ static int updateTLSPort(long long val, long long prev, const char **err) {
             const char **err = nullptr;
             if (!updateTLSPortThread(val, false /*fFirstCall*/, err)) {
                 serverLog(LL_WARNING, "Failed to update TLS port for a thread: %s", *err);
-                serverLog(LL_WARNING, "\tKeyDB will still be listening on the old port for some threads.");
+                serverLog(LL_WARNING, "\tRefitDB will still be listening on the old port for some threads.");
             }
         });
     }
@@ -2808,7 +2808,11 @@ standardConfig configs[] = {
     createBoolConfig("rdbchecksum", NULL, IMMUTABLE_CONFIG, g_pserver->rdb_checksum, 1, NULL, NULL),
     createBoolConfig("daemonize", NULL, IMMUTABLE_CONFIG, cserver.daemonize, 0, NULL, NULL),
     createBoolConfig("lua-replicate-commands", NULL, MODIFIABLE_CONFIG, g_pserver->lua_always_replicate_commands, 1, NULL, NULL),
+    /* No effect since the ASCII logo was removed: kept so that
+     * configuration files that set it still load. */
     createBoolConfig("always-show-logo", NULL, IMMUTABLE_CONFIG, g_pserver->always_show_logo, 0, NULL, NULL),
+    /* No effect since the message of the day was removed: kept so that
+     * configuration files that set it still load. */
     createBoolConfig("enable-motd", NULL, IMMUTABLE_CONFIG, cserver.enable_motd, 1, NULL, NULL),
     createBoolConfig("protected-mode", NULL, MODIFIABLE_CONFIG, g_pserver->protected_mode, 1, NULL, NULL),
     createBoolConfig("rdbcompression", NULL, MODIFIABLE_CONFIG, g_pserver->rdb_compression, 1, NULL, NULL),

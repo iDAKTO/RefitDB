@@ -1,0 +1,26 @@
+#!/bin/sh
+
+set -eu
+
+USER="refitdb"
+GROUP="$USER"
+CONFFILE="/etc/refitdb/sentinel.conf"
+
+if [ "$1" = "configure" ]
+then
+	if ! dpkg-statoverride --list ${CONFFILE} >/dev/null 2>&1
+	then
+		dpkg-statoverride --update --add ${USER} ${GROUP} 640 ${CONFFILE}
+	fi
+fi
+
+#DEBHELPER#
+
+if [ "$1" = "configure" ]
+then
+	find /etc/refitdb -maxdepth 1 -type d -name 'refitdb-sentinel.*.d' -empty -delete
+fi
+
+systemctl daemon-reload
+
+exit 0

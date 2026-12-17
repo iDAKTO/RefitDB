@@ -1,7 +1,7 @@
-Source: keydb
+Source: refitdb
 Section: database
 Priority: optional
-Maintainer: Ben Schermel <ben@eqalpha.com>
+Maintainer: iDAKTO <contact@idakto.com>
 Build-Depends:
  debhelper (>= 9~),
  dpkg-dev (>= 1.17.5),
@@ -13,7 +13,6 @@ Build-Depends:
  tcl <!nocheck>,
  tcl-dev <!nocheck>,
  uuid-dev <!nocheck>,
- libcurl4-openssl-dev <!nocheck>,
  nasm <!nocheck>,
  autotools-dev <!nocheck>,
  autoconf <!nocheck>,
@@ -25,60 +24,60 @@ Build-Depends:
  liblz4-dev <!nocheck>,
  libzstd-dev <!nocheck>
 Standards-Version: 4.2.1
-Homepage: https://docs.keydb.dev/
-Vcs-Git: https://github.com/Snapchat/KeyDB.git
-Vcs-Browser: https://github.com/Snapchat/KeyDB
+Homepage: https://github.com/iDAKTO/RefitDB
+Vcs-Git: https://github.com/iDAKTO/RefitDB.git
+Vcs-Browser: https://github.com/iDAKTO/RefitDB
 
-Package: keydb
+Package: refitdb
 Architecture: all
 Depends:
- keydb-server (<< ${binary:Version}.1~),
- keydb-server (>= ${binary:Version}),
+ refitdb-server (<< ${binary:Version}.1~),
+ refitdb-server (>= ${binary:Version}),
  ${misc:Depends},
 Description: Persistent key-value database with network interface (metapackage)
- keydb is a key-value database in a similar vein to memcache but the dataset
- is non-volatile. keydb additionally provides native support for atomically
+ RefitDB is a key-value database in a similar vein to memcache but the dataset
+ is non-volatile. RefitDB additionally provides native support for atomically
  manipulating and querying data structures such as lists and sets.
  .
  The dataset is stored entirely in memory and periodically flushed to disk.
  .
- This package depends on the keydb-server package.
+ This package depends on the refitdb-server package.
 
-Package: keydb-sentinel
+Package: refitdb-sentinel
 Architecture: any
 Depends:
  lsb-base (>= 3.2-14),
- keydb-tools (= ${binary:Version}),
+ refitdb-tools (= ${binary:Version}),
  ${misc:Depends},
 Description: Persistent key-value database with network interface (monitoring)
- keydb is a key-value database in a similar vein to memcache but the dataset
- is non-volatile. keydb additionally provides native support for atomically
+ RefitDB is a key-value database in a similar vein to memcache but the dataset
+ is non-volatile. RefitDB additionally provides native support for atomically
  manipulating and querying data structures such as lists and sets.
  .
- This package contains the keydb Sentinel monitoring software.
+ This package contains the RefitDB Sentinel monitoring software.
 
-Package: keydb-server
+Package: refitdb-server
 Architecture: any
 Depends:
  lsb-base (>= 3.2-14),
- keydb-tools (= ${binary:Version}),
+ refitdb-tools (= ${binary:Version}),
  ${misc:Depends},
 Description: Persistent key-value database with network interface
- keydb is a key-value database in a similar vein to memcache but the dataset
- is non-volatile. keydb additionally provides native support for atomically
+ RefitDB is a key-value database in a similar vein to memcache but the dataset
+ is non-volatile. RefitDB additionally provides native support for atomically
  manipulating and querying data structures such as lists and sets.
  .
  The dataset is stored entirely in memory and periodically flushed to disk.
 
-Package: keydb-tools
+Package: refitdb-tools
 Architecture: any
 Depends:
  adduser,
  ${misc:Depends},
  ${shlibs:Depends},
 Description: Persistent key-value database with network interface (client)
- keydb is a key-value database in a similar vein to memcache but the dataset
- is non-volatile. keydb additionally provides native support for atomically
+ RefitDB is a key-value database in a similar vein to memcache but the dataset
+ is non-volatile. RefitDB additionally provides native support for atomically
  manipulating and querying data structures such as lists and sets.
  .
  This package contains the command line client and other tools.

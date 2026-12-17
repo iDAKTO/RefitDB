@@ -1,8 +1,8 @@
 # System library licenses
 
 `Dockerfile.distroless` links these Alpine Linux libraries statically into
-the KeyDB binaries, so the distroless image ships their licenses in
-`/usr/share/doc/keydb/system/`. Alpine packages do not include these texts:
+the RefitDB binaries, so the distroless image ships their licenses in
+`/usr/share/doc/refitdb/system/`. Alpine packages do not include these texts:
 they are copied here from the upstream sources of the versions in Alpine 3.25.
 
 | Library             | Alpine package (3.25)   | License                                   | Source of the license text |

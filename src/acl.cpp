@@ -759,7 +759,7 @@ void ACLAddAllowedSubcommand(user *u, unsigned long id, const char *sub) {
  * +@<category> Allow the execution of all the commands in such category
  *              with valid categories are like @admin, @set, @sortedset, ...
  *              and so forth, see the full list in the server.cpp file where
- *              the KeyDB command table is described and defined.
+ *              the RefitDB command table is described and defined.
  *              The special category @all means all the commands, but currently
  *              present in the server, and that will be loaded in the future
  *              via modules.
@@ -1487,7 +1487,7 @@ int ACLLoadConfiguredUsers(void) {
 
 /* This function loads the ACL from the specified filename: every line
  * is validated and should be either empty or in the format used to specify
- * users in the keydb.conf configuration or in the ACL file, that is:
+ * users in the refitdb.conf configuration or in the ACL file, that is:
  *
  *  user <username> ... rules ...
  *
@@ -1723,17 +1723,17 @@ cleanup:
 
 /* This function is called once the server is already running, modules are
  * loaded, and we are ready to start, in order to load the ACLs either from
- * the pending list of users defined in keydb.conf, or from the ACL file.
+ * the pending list of users defined in refitdb.conf, or from the ACL file.
  * The function will just exit with an error if the user is trying to mix
  * both the loading methods. */
 void ACLLoadUsersAtStartup(void) {
     if (g_pserver->acl_filename[0] != '\0' && listLength(UsersToLoad) != 0) {
         serverLog(LL_WARNING,
-            "Configuring KeyDB with users defined in keydb.conf and at "
+            "Configuring RefitDB with users defined in refitdb.conf and at "
             "the same setting an ACL file path is invalid. This setup "
             "is very likely to lead to configuration errors and security "
             "holes, please define either an ACL file or declare users "
-            "directly in your keydb.conf, but not both.");
+            "directly in your refitdb.conf, but not both.");
         exit(1);
     }
 
@@ -1747,7 +1747,7 @@ void ACLLoadUsersAtStartup(void) {
         sds errors = ACLLoadFromFile(g_pserver->acl_filename);
         if (errors) {
             serverLog(LL_WARNING,
-                "Aborting KeyDB startup because of ACL errors: %s", errors);
+                "Aborting RefitDB startup because of ACL errors: %s", errors);
             sdsfree(errors);
             exit(1);
         }
@@ -2069,7 +2069,7 @@ void aclCommand(client *c) {
     } else if (g_pserver->acl_filename[0] == '\0' &&
                (!strcasecmp(sub,"load") || !strcasecmp(sub,"save")))
     {
-        addReplyError(c,"This KeyDB instance is not configured to use an ACL file. You may want to specify users via the ACL SETUSER command and then issue a CONFIG REWRITE (assuming you have a KeyDB configuration file set) in order to store users in the KeyDB configuration.");
+        addReplyError(c,"This RefitDB instance is not configured to use an ACL file. You may want to specify users via the ACL SETUSER command and then issue a CONFIG REWRITE (assuming you have a RefitDB configuration file set) in order to store users in the RefitDB configuration.");
         return;
     } else if (!strcasecmp(sub,"load") && c->argc == 2) {
         sds errors = ACLLoadFromFile(g_pserver->acl_filename);

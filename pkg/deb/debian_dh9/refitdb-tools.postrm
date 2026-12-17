@@ -1,0 +1,13 @@
+#!/bin/sh
+
+set -eu
+
+if [ "${1}" = "purge" ]
+then
+	userdel refitdb || true
+	rm -rf /var/lib/refitdb /var/log/refitdb
+fi
+
+#DEBHELPER#
+
+exit 0

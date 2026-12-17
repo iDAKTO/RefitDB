@@ -353,7 +353,7 @@ err:
 }
 
 /* RDB check main: called form server.c when Redis is executed with the
- * keydb-check-rdb alias, on during RDB loading errors.
+ * refitdb-check-rdb alias, on during RDB loading errors.
  *
  * The function works in two ways: can be called with argc/argv as a
  * standalone executable, or called with a non NULL 'fp' argument if we

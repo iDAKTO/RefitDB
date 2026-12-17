@@ -103,7 +103,7 @@
 
 /* zlib has a global zcalloc() of its own, with another signature: rename ours
  * so that both can be linked statically into the same binary. */
-#define zcalloc keydb_zcalloc
+#define zcalloc refitdb_zcalloc
 
 #ifdef __cplusplus
 extern "C" {

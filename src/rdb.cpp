@@ -1205,7 +1205,7 @@ int rdbSaveInfoAuxFields(rio *rdb, int rdbflags, rdbSaveInfo *rsi) {
     int aof_preamble = (rdbflags & RDBFLAGS_AOF_PREAMBLE) != 0;
 
     /* Add a few fields about the state when the RDB was created. */
-    if (rdbSaveAuxFieldStrStr(rdb,"redis-ver",KEYDB_REAL_VERSION) == -1) return -1;
+    if (rdbSaveAuxFieldStrStr(rdb,"redis-ver",REFITDB_REAL_VERSION) == -1) return -1;
     if (rdbSaveAuxFieldStrInt(rdb,"redis-bits",redis_bits) == -1) return -1;
     if (rdbSaveAuxFieldStrInt(rdb,"ctime",time(NULL)) == -1) return -1;
     if (rdbSaveAuxFieldStrInt(rdb,"used-mem",zmalloc_used_memory()) == -1) return -1;
@@ -1609,7 +1609,7 @@ int rdbSaveBackgroundFork(rdbSaveInfo *rsi) {
 
         /* Child */
         g_pserver->rdb_child_pid = 10000;
-        redisSetProcTitle("keydb-rdb-bgsave");
+        redisSetProcTitle("refitdb-rdb-bgsave");
         redisSetCpuAffinity(g_pserver->bgsave_cpulist);
         retval = rdbSave(nullptr, rsi);
         if (retval == C_OK) {
@@ -3182,7 +3182,7 @@ int rdbLoadRio(rio *rdb, int rdbflags, rdbSaveInfo *rsi) {
             if ((dbid = rdbLoadLen(rdb,NULL)) == RDB_LENERR) goto eoferr;
             if (dbid >= (unsigned)cserver.dbnum) {
                 serverLog(LL_WARNING,
-                    "FATAL: Data file was created with a KeyDB "
+                    "FATAL: Data file was created with a RefitDB "
                     "server configured to handle more than %d "
                     "databases. Exiting\n", cserver.dbnum);
                 exit(1);
@@ -3837,7 +3837,7 @@ int rdbSaveToSlavesSockets(rdbSaveInfo *rsi) {
 
             rioInitWithFd(&rdb,args->rdb_pipe_write);
 
-            redisSetProcTitle("keydb-rdb-to-slaves");
+            redisSetProcTitle("refitdb-rdb-to-slaves");
             redisSetCpuAffinity(g_pserver->bgsave_cpulist);
 
             retval = rdbSaveRioWithEOFMark(&rdb,nullptr,nullptr,rsi);

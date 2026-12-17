@@ -17,77 +17,77 @@ if {$::tls} {
     }
 
     test {TLS Audit Log: Able to connect with matching CN} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist client.keydb.dev}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist client.refitdb.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect with matching SAN} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist san1.keydb.dev}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist san1.refitdb.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect with matching CN with wildcard} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist client*.dev}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist client*.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect with matching SAN with wildcard} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist san*.dev}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist san*.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect while with CN having a comprehensive list} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.keydb.dev client.keydb.dev other.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.refitdb.test client.refitdb.test other.refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect while with SAN having a comprehensive list} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.keydb.dev san2.keydb.dev other.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.refitdb.test san2.refitdb.test other.refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect while with CN having a comprehensive list with wildcards} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.* client*.dev other.*}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.* client*.test other.*}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to connect while with SAN having a comprehensive list with wildcards} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.* san*.dev other.*}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {dummy.* san*.test other.*}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Not matching CN or SAN accepted} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {client.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {client.refitdb.test}}} {
 	    catch {r PING}
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to match against DNS SAN} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {san1.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {san1.refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS Audit Log: Able to match against email SAN} {
-        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {someone@keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-auditlog-blocklist {someone@refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
@@ -108,7 +108,7 @@ if {$::tls} {
     }
 
     test {TLS Audit Log: Able to match against URI SAN} {
-        start_server {tags {"tls"} overrides {tls-allowlist {https://keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {https://refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
@@ -128,7 +128,7 @@ if {$::tls} {
     }
 
     test {TLS Audit Log: Able to connect with matching TLS allowlist and Audit Log blocklist} {
-        start_server {tags {"tls"} overrides {tls-allowlist client.keydb.dev tls-auditlog-blocklist client.keydb.dev}} {
+        start_server {tags {"tls"} overrides {tls-allowlist client.refitdb.test tls-auditlog-blocklist client.refitdb.test}} {
             r set testkey foo
             if {[log_file_matches [srv 0 stdout] "*Audit Log: *, cmd set, keys: testkey*"]} {
                 fail "Unexpected Audit Log entry"
@@ -139,7 +139,7 @@ if {$::tls} {
     }
 
     test {TLS Audit Log: Able to connect with different TLS allowlist and Audit Log blocklist} {
-        start_server {tags {"tls"} overrides {tls-allowlist client.keydb.dev tls-auditlog-blocklist test.dev}} {
+        start_server {tags {"tls"} overrides {tls-allowlist client.refitdb.test tls-auditlog-blocklist test.dev}} {
             r set testkey foo
             wait_for_condition 50 1000 {
                 [log_file_matches [srv 0 stdout] "*Audit Log: *, cmd set, keys: testkey*"]

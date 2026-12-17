@@ -359,7 +359,7 @@ inline bool operator!=(const void *p, const robj_sharedptr &rhs)
 #define RDB_EOF_MARK_SIZE 40
 #define CONFIG_REPL_BACKLOG_MIN_SIZE (1024*16)          /* 16k */
 #define CONFIG_BGSAVE_RETRY_DELAY 5 /* Wait a few secs before trying again. */
-#define CONFIG_DEFAULT_PID_FILE "/var/run/keydb.pid"
+#define CONFIG_DEFAULT_PID_FILE "/var/run/refitdb.pid"
 #define CONFIG_DEFAULT_CLUSTER_CONFIG_FILE "nodes.conf"
 #define CONFIG_DEFAULT_UNIX_SOCKET_PERM 0
 #define CONFIG_DEFAULT_LOGFILE ""
@@ -2241,7 +2241,7 @@ struct redisServerConst {
     /* Configuration */
     char *default_masteruser;               /* AUTH with this user and masterauth with master */
     char *default_masterauth;               /* AUTH with this password with master */
-    int verbosity;                  /* Loglevel in keydb.conf */
+    int verbosity;                  /* Loglevel in refitdb.conf */
     int maxidletime;                /* Client timeout in seconds */
     int tcpkeepalive;               /* Set SO_KEEPALIVE if non-zero. */
     int active_expire_enabled;      /* Can be disabled for testing purposes. */
@@ -2269,7 +2269,7 @@ struct redisServerConst {
 
     unsigned char uuid[UUID_BINARY_LEN];         /* This server's UUID - populated on boot */
 
-    int enable_motd;            /* Flag to retrieve the Message of today using CURL request*/
+    int enable_motd;            /* Unused: the message of the day was removed */
 
     int delete_on_evict = false;   // Only valid when a storage provider is set
     int thread_min_client_threshold = 50;
@@ -2311,7 +2311,7 @@ struct redisServer {
     char runid[CONFIG_RUN_ID_SIZE+1];  /* ID always different at every exec. */
     int sentinel_mode;          /* True if this instance is a Sentinel. */
     size_t initial_memory_usage; /* Bytes used after initialization. */
-    int always_show_logo;       /* Show logo even for non-stdout logging. */
+    int always_show_logo;       /* Unused: the ASCII logo was removed */
     char *ignore_warnings;      /* Config: warnings that should be ignored. */
     pause_type client_pause_type;      /* True if clients are currently paused */
     /* Modules */
@@ -2598,7 +2598,7 @@ struct redisServer {
     int sort_alpha;
     int sort_bypattern;
     int sort_store;
-    /* Zip structure config, see keydb.conf for more information  */
+    /* Zip structure config, see refitdb.conf for more information  */
     size_t hash_max_ziplist_entries;
     size_t hash_max_ziplist_value;
     size_t set_max_intset_entries;
@@ -3615,7 +3615,7 @@ void loadSentinelConfigFromQueue(void);
 void sentinelIsRunning(void);
 void sentinelCheckConfigFile(void);
 
-/* keydb-check-rdb & aof */
+/* refitdb-check-rdb & aof */
 int redis_check_rdb(const char *rdbfilename, FILE *fp);
 int redis_check_rdb_main(int argc, const char **argv, FILE *fp);
 int redis_check_aof_main(int argc, char **argv);

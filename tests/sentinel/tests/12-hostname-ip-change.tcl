@@ -9,7 +9,7 @@
 # to. The test is skipped where unprivileged user namespaces are not
 # available.
 
-set master_hostname "keydb-test-master"
+set master_hostname "refitdb-test-master"
 set hosts_file [file normalize hosts_ip_change]
 
 # Write a hosts file where hostname resolves to ip, or to nothing if ip is

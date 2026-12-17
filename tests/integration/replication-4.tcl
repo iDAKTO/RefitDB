@@ -229,3 +229,35 @@ start_server {tags {"repl"}} {
         }
     }
 }
+
+start_server {tags {"repl"}} {
+    set master [srv 0 client]
+    set master_host [srv 0 host]
+    set master_port [srv 0 port]
+    set master_pid [srv 0 pid]
+    start_server {} {
+        set replica [srv 0 client]
+
+        test {The bulk transfer timeout message names refitdb.conf} {
+            # Keep the master in the middle of a slow diskless transfer, then
+            # stop it so that the replica times out while receiving the RDB.
+            $master debug populate 100
+            $master config set repl-diskless-sync yes
+            $master config set repl-diskless-sync-delay 0
+            $master config set rdb-key-save-delay 100000
+            $replica config set repl-timeout 1
+            set loglines [count_log_lines 0]
+            $replica replicaof $master_host $master_port
+            wait_for_condition 50 100 {
+                [s 0 master_link_status] eq {down} &&
+                [string match {*master_sync_in_progress:1*} [$replica info replication]]
+            } else {
+                fail "replica did not start the transfer"
+            }
+            pause_process $master_pid
+            wait_for_log_messages 0 {"*Timeout receiving bulk data from MASTER*refitdb.conf*"} $loglines 100 100
+            resume_process $master_pid
+            $replica replicaof no one
+        }
+    }
+}

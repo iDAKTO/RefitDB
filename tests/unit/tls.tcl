@@ -100,8 +100,8 @@ start_server {tags {"tls"} overrides {tls-rotation yes}} {
             set master_port [srv 0 port]
 
             # Use a non-restricted client/server cert for the replica
-            set redis_crt [format "%s/tests/tls/keydb.crt" [pwd]]
-            set redis_key [format "%s/tests/tls/keydb.key" [pwd]]
+            set redis_crt [format "%s/tests/tls/refitdb.crt" [pwd]]
+            set redis_key [format "%s/tests/tls/refitdb.key" [pwd]]
 
             start_server [list overrides [list tls-cert-file $redis_crt tls-key-file $redis_key] \
                                omit [list tls-client-cert-file tls-client-key-file]] {

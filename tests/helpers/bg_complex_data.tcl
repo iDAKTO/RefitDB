@@ -1,4 +1,4 @@
-source tests/support/keydb.tcl
+source tests/support/refitdb.tcl
 source tests/support/util.tcl
 
 set ::tlsdir "tests/tls"

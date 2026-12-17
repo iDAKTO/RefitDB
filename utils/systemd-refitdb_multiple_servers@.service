@@ -1,0 +1,36 @@
+# example systemd template service unit file for multiple refitdb-servers
+#
+# You can use this file as a blueprint for your actual template service unit
+# file, if you intend to run multiple independent refitdb-server instances in
+# parallel using systemd's "template unit files" feature. If you do, you will
+# want to choose a better basename for your service unit by renaming this file
+# when copying it.
+#
+# Please take a look at the provided "systemd-refitdb_server.service" example
+# service unit file, too, if you choose to use this approach at managing
+# multiple refitdb-server instances via systemd.
+
+[Unit]
+Description=RefitDB server - instance %i
+# This template unit assumes your refitdb-server configuration file(s)
+# to live at /etc/refitdb/refitdb_server_<INSTANCE_NAME>.conf
+AssertPathExists=/etc/refitdb/refitdb_server_%i.conf
+#Before=your_application.service another_example_application.service
+#AssertPathExists=/var/lib/refitdb
+
+[Service]
+ExecStart=/usr/local/bin/refitdb-server /etc/refitdb/refitdb_server_%i.conf
+LimitNOFILE=10032
+NoNewPrivileges=yes
+#OOMScoreAdjust=-900
+#PrivateTmp=yes
+Type=notify
+TimeoutStartSec=infinity
+TimeoutStopSec=infinity
+UMask=0077
+#User=refitdb
+#Group=refitdb
+#WorkingDirectory=/var/lib/refitdb
+
+[Install]
+WantedBy=multi-user.target

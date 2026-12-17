@@ -16,7 +16,7 @@
 
 extern uint64_t dictGenHashFunction(const void *key, int len);
 
-namespace keydbutils
+namespace refitdbutils
 {
     template<typename T>
     size_t hash(const T& key)
@@ -320,7 +320,7 @@ private:
 
     size_t idxFromObj(const T_KEY &key) const
     {
-        size_t v = keydbutils::hash(key);
+        size_t v = refitdbutils::hash(key);
         return v & hashmask();
     }
 

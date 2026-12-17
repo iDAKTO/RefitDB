@@ -64,7 +64,6 @@
 #include <uuid/uuid.h>
 #include <condition_variable>
 #include "aelocker.h"
-#include "motd.h"
 #include "t_nhash.h"
 #include "readwritelock.h"
 #ifdef __linux__
@@ -74,8 +73,6 @@
 #endif
 
 int g_fTestMode = false;
-const char *motd_url = "http://api.keydb.dev/motd/motd_server.txt";
-const char *motd_cache_file = "/.keydb-server-motd";
 
 /* Our shared "common" objects */
 
@@ -275,6 +272,11 @@ struct redisCommand redisCommandTable[] = {
      0,NULL,1,-1,1,0,0,0},
 
     {"keydb.mexists",mexistsCommand,-2,
+     "read-only fast @keyspace",
+     0,NULL,1,-1,1,0,0,0},
+
+    /* RefitDB aliases of the keydb.* commands */
+    {"refitdb.mexists",mexistsCommand,-2,
      "read-only fast @keyspace",
      0,NULL,1,-1,1,0,0,0},
 
@@ -1149,7 +1151,15 @@ struct redisCommand redisCommandTable[] = {
      "write use-memory",
      0,NULL,1,1,1,0,0,0},
 
+    {"refitdb.cron",cronCommand,-5,
+     "write use-memory",
+     0,NULL,1,1,1,0,0,0},
+
     {"keydb.hrename", hrenameCommand, 4,
+     "write fast @hash",
+     0,NULL,0,0,0,0,0,0},
+
+    {"refitdb.hrename", hrenameCommand, 4,
      "write fast @hash",
      0,NULL,0,0,0,0,0,0},
     
@@ -1162,6 +1172,14 @@ struct redisCommand redisCommandTable[] = {
      0,NULL,1,1,1,0,0,0},
     
     {"keydb.nhset",nhsetCommand,-3,
+     "read-only fast @hash",
+     0,NULL,1,1,1,0,0,0},
+
+    {"refitdb.nhget",nhgetCommand,-2,
+     "read-only fast @hash",
+     0,NULL,1,1,1,0,0,0},
+
+    {"refitdb.nhset",nhsetCommand,-3,
      "read-only fast @hash",
      0,NULL,1,1,1,0,0,0},
 
@@ -1865,7 +1883,7 @@ SymVer parseVersion(const char *version)
 
 VersionCompareResult compareVersion(SymVer *pver)
 {
-    SymVer symVerThis = parseVersion(KEYDB_REAL_VERSION);
+    SymVer symVerThis = parseVersion(REFITDB_REAL_VERSION);
     // Special case, 0.0.0 is equal to any version
     if ((symVerThis.major == 0 && symVerThis.minor == 0 && symVerThis.build == 0)
         || (pver->major == 0 && pver->minor == 0 && pver->build == 0))
@@ -2625,7 +2643,7 @@ int serverCron(struct aeEventLoop *eventLoop, long long id, void *clientData) {
     }
 
     /* Reload the TLS cert if neccessary. This effectively rotates the 
-     * cert if a change has been made on disk, but the KeyDB server hasn't
+     * cert if a change has been made on disk, but the RefitDB server hasn't
      * been notified. */
     run_with_period(1000){
         tlsReload();
@@ -3100,13 +3118,13 @@ void createSharedObjects(void) {
     shared.noscripterr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
         "-NOSCRIPT No matching script. Please use EVAL.\r\n")));
     shared.loadingerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
-        "-LOADING KeyDB is loading the dataset in memory\r\n")));
+        "-LOADING RefitDB is loading the dataset in memory\r\n")));
     shared.slowscripterr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
-        "-BUSY KeyDB is busy running a script. You can only call SCRIPT KILL or SHUTDOWN NOSAVE.\r\n")));
+        "-BUSY RefitDB is busy running a script. You can only call SCRIPT KILL or SHUTDOWN NOSAVE.\r\n")));
     shared.masterdownerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
         "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.\r\n")));
     shared.bgsaveerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
-        "-MISCONF KeyDB is configured to save RDB snapshots, but it is currently not able to persist on disk. Commands that may modify the data set are disabled, because this instance is configured to report errors during writes if RDB snapshotting fails (stop-writes-on-bgsave-error option). Please check the KeyDB logs for details about the RDB error.\r\n")));
+        "-MISCONF RefitDB is configured to save RDB snapshots, but it is currently not able to persist on disk. Commands that may modify the data set are disabled, because this instance is configured to report errors during writes if RDB snapshotting fails (stop-writes-on-bgsave-error option). Please check the RefitDB logs for details about the RDB error.\r\n")));
     shared.roslaveerr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
         "-READONLY You can't write against a read only replica.\r\n")));
     shared.noautherr = makeObjectShared(createObject(OBJ_STRING,sdsnew(
@@ -3360,7 +3378,7 @@ void initServerConfig(void) {
 
     /* Command table -- we initialize it here as it is part of the
      * initial configuration, since command names may be changed via
-     * keydb.conf using the rename-command directive. */
+     * refitdb.conf using the rename-command directive. */
     g_pserver->commands = dictCreate(&commandTableDictType,NULL);
     g_pserver->orig_commands = dictCreate(&commandTableDictType,NULL);
     populateCommandTable();
@@ -3389,7 +3407,7 @@ void initServerConfig(void) {
     /* By default we want scripts to be always replicated by effects
      * (single commands executed by the script), and not by sending the
      * script to the replica / AOF. This is the new way starting from
-     * Redis 5. However it is possible to revert it via keydb.conf. */
+     * Redis 5. However it is possible to revert it via refitdb.conf. */
     g_pserver->lua_always_replicate_commands = 1;
 
     /* Multithreading */
@@ -4223,7 +4241,7 @@ int populateCommandTableParseFlags(struct redisCommand *c, const char *strflags)
     return C_OK;
 }
 
-/* Populates the KeyDB Command Table starting from the hard coded list
+/* Populates the RefitDB Command Table starting from the hard coded list
  * we have on top of server.cpp file. */
 void populateCommandTable(void) {
     int j;
@@ -4241,7 +4259,7 @@ void populateCommandTable(void) {
         c->id = ACLGetCommandID(c->name); /* Assign the ID used for ACL. */
         retval1 = dictAdd(g_pserver->commands, sdsnew(c->name), c);
         /* Populate an additional dictionary that will be unaffected
-         * by rename-command statements in keydb.conf. */
+         * by rename-command statements in refitdb.conf. */
         retval2 = dictAdd(g_pserver->orig_commands, sdsnew(c->name), c);
         serverAssert(retval1 == DICT_OK && retval2 == DICT_OK);
     }
@@ -4334,7 +4352,7 @@ struct redisCommand *lookupCommandByCString(const char *s) {
 
 /* Lookup the command in the current table, if not found also check in
  * the original table containing the original command names unaffected by
- * keydb.conf rename-command statement.
+ * refitdb.conf rename-command statement.
  *
  * This is used by functions rewriting the argument vector such as
  * rewriteClientCommandVector() in order to set client->cmd pointer
@@ -5345,7 +5363,7 @@ int prepareForShutdown(int flags) {
     }
 
     serverLog(LL_WARNING,"%s is now ready to exit, bye bye...",
-        g_pserver->sentinel_mode ? "Sentinel" : "KeyDB");
+        g_pserver->sentinel_mode ? "Sentinel" : "RefitDB");
 
     return C_OK;
 }
@@ -5489,13 +5507,13 @@ void commandCommand(client *c) {
     if (c->argc == 2 && !strcasecmp((const char*)ptrFromObj(c->argv[1]),"help")) {
         const char *help[] = {
 "(no subcommand)",
-"    Return details about all KeyDB commands.",
+"    Return details about all RefitDB commands.",
 "COUNT",
-"    Return the total number of commands in this KeyDB server.",
+"    Return the total number of commands in this RefitDB server.",
 "GETKEYS <full-command>",
-"    Return the keys from a full KeyDB command.",
+"    Return the keys from a full RefitDB command.",
 "INFO [<command-name> ...]",
-"    Return details about multiple KeyDB commands.",
+"    Return details about multiple RefitDB commands.",
 NULL
         };
         addReplyHelp(c, help);
@@ -5665,7 +5683,7 @@ sds genRedisInfoString(const char *section) {
             "config_file:%s\r\n"
             "availability_zone:%s\r\n"
             "features:%s\r\n",
-            KEYDB_SET_VERSION,
+            REFITDB_SET_VERSION,
             redisGitSHA1(),
             strtol(redisGitDirty(),NULL,10) > 0,
             redisBuildIdString(),
@@ -6375,7 +6393,7 @@ sds genRedisInfoString(const char *section) {
         }
     }
 
-    if (allsections || defsections || !strcasecmp(section,"keydb")) {
+    if (allsections || defsections || !strcasecmp(section,"keydb") || !strcasecmp(section,"refitdb")) {
         // Compute the MVCC depth
         int mvcc_depth = 0;
         for (int idb = 0; idb < cserver.dbnum; ++idb) {
@@ -6471,7 +6489,7 @@ void linuxMemoryWarnings(void) {
         serverLog(LL_WARNING,"WARNING overcommit_memory is set to 0! Background save may fail under low memory condition. To fix this issue add 'vm.overcommit_memory = 1' to /etc/sysctl.conf and then reboot or run the command 'sysctl vm.overcommit_memory=1' for this to take effect.");
     }
     if (THPIsEnabled() && THPDisable()) {
-        serverLog(LL_WARNING,"WARNING you have Transparent Huge Pages (THP) support enabled in your kernel. This will create latency and memory usage issues with KeyDB. To fix this issue run the command 'echo madvise > /sys/kernel/mm/transparent_hugepage/enabled' as root, and add it to your /etc/rc.local in order to retain the setting after a reboot. KeyDB must be restarted after THP is disabled (set to 'madvise' or 'never').");
+        serverLog(LL_WARNING,"WARNING you have Transparent Huge Pages (THP) support enabled in your kernel. This will create latency and memory usage issues with RefitDB. To fix this issue run the command 'echo madvise > /sys/kernel/mm/transparent_hugepage/enabled' as root, and add it to your /etc/rc.local in order to retain the setting after a reboot. RefitDB must be restarted after THP is disabled (set to 'madvise' or 'never').");
     }
 }
 
@@ -6614,8 +6632,8 @@ void daemonize(void) {
 }
 
 void version(void) {
-    printf("KeyDB server v=%s sha=%s:%d malloc=%s bits=%d build=%llx\n",
-        KEYDB_REAL_VERSION,
+    printf("RefitDB server v=%s sha=%s:%d malloc=%s bits=%d build=%llx\n",
+        REFITDB_REAL_VERSION,
         redisGitSHA1(),
         atoi(redisGitDirty()) > 0,
         ZMALLOC_LIB,
@@ -6625,63 +6643,34 @@ void version(void) {
 }
 
 void usage(void) {
-    fprintf(stderr,"Usage: ./keydb-server [/path/to/keydb.conf] [options] [-]\n");
-    fprintf(stderr,"       ./keydb-server - (read config from stdin)\n");
-    fprintf(stderr,"       ./keydb-server -v or --version\n");
-    fprintf(stderr,"       ./keydb-server -h or --help\n");
-    fprintf(stderr,"       ./keydb-server --test-memory <megabytes>\n\n");
+    fprintf(stderr,"Usage: ./refitdb-server [/path/to/refitdb.conf] [options] [-]\n");
+    fprintf(stderr,"       ./refitdb-server - (read config from stdin)\n");
+    fprintf(stderr,"       ./refitdb-server -v or --version\n");
+    fprintf(stderr,"       ./refitdb-server -h or --help\n");
+    fprintf(stderr,"       ./refitdb-server --test-memory <megabytes>\n\n");
     fprintf(stderr,"Examples:\n");
-    fprintf(stderr,"       ./keydb-server (run the server with default conf)\n");
-    fprintf(stderr,"       ./keydb-server /etc/keydb/6379.conf\n");
-    fprintf(stderr,"       ./keydb-server --port 7777\n");
-    fprintf(stderr,"       ./keydb-server --port 7777 --replicaof 127.0.0.1 8888\n");
-    fprintf(stderr,"       ./keydb-server /etc/mykeydb.conf --loglevel verbose -\n");
-    fprintf(stderr,"       ./keydb-server /etc/mykeydb.conf --loglevel verbose\n\n");
+    fprintf(stderr,"       ./refitdb-server (run the server with default conf)\n");
+    fprintf(stderr,"       ./refitdb-server /etc/refitdb/6379.conf\n");
+    fprintf(stderr,"       ./refitdb-server --port 7777\n");
+    fprintf(stderr,"       ./refitdb-server --port 7777 --replicaof 127.0.0.1 8888\n");
+    fprintf(stderr,"       ./refitdb-server /etc/myrefitdb.conf --loglevel verbose -\n");
+    fprintf(stderr,"       ./refitdb-server /etc/myrefitdb.conf --loglevel verbose\n\n");
     fprintf(stderr,"Sentinel mode:\n");
-    fprintf(stderr,"       ./keydb-server /etc/sentinel.conf --sentinel\n");
+    fprintf(stderr,"       ./refitdb-server /etc/sentinel.conf --sentinel\n");
     exit(1);
 }
 
-void redisAsciiArt(void) {
-#include "asciilogo.h"
-    size_t bufsize = 1024*16;
-    char *buf = (char*)zmalloc(bufsize, MALLOC_LOCAL);
+void logRunningMode(void) {
     const char *mode;
 
     if (g_pserver->cluster_enabled) mode = "cluster";
     else if (g_pserver->sentinel_mode) mode = "sentinel";
     else mode = "standalone";
 
-    /* Show the ASCII logo if: log file is stdout AND stdout is a
-     * tty AND syslog logging is disabled. Also show logo if the user
-     * forced us to do so via keydb.conf. */
-    int show_logo = ((!g_pserver->syslog_enabled &&
-                      g_pserver->logfile[0] == '\0' &&
-                      isatty(fileno(stdout))) ||
-                     g_pserver->always_show_logo);
-
-    if (!show_logo) {
-        serverLog(LL_NOTICE,
-            "Running mode=%s, port=%d.",
-            mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port
-        );
-    } else {
-        sds motd = fetchMOTD(true, cserver.enable_motd);
-        snprintf(buf,bufsize,ascii_logo,
-            KEYDB_REAL_VERSION,
-            redisGitSHA1(),
-            strtol(redisGitDirty(),NULL,10) > 0,
-            (sizeof(long) == 8) ? "64" : "32",
-            mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port,
-            (long) getpid(),
-            motd ? motd : ""
-        );
-        if (motd)
-            freeMOTD(motd);
-        serverLogRaw(LL_NOTICE|LL_RAW,buf);
-    }
-
-    zfree(buf);
+    serverLog(LL_NOTICE,
+        "Running mode=%s, port=%d.",
+        mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port
+    );
 }
 
 int changeBindAddr(sds *addrlist, int addrlist_len, bool fFirstCall) {
@@ -7024,11 +7013,11 @@ void sendChildInfo(childInfoType info_type, size_t keys, const char *pname) {
 extern "C" void memtest(size_t megabytes, int passes);
 
 /* Returns 1 if there is --sentinel among the arguments or if
- * argv[0] contains "keydb-sentinel". */
+ * argv[0] contains "refitdb-sentinel". */
 int checkForSentinelMode(int argc, char **argv) {
     int j;
 
-    if (strstr(argv[0],"keydb-sentinel") != NULL) return 1;
+    if (strstr(argv[0],"refitdb-sentinel") != NULL) return 1;
     for (j = 1; j < argc; j++)
         if (!strcmp(argv[j],"--sentinel")) return 1;
     return 0;
@@ -7100,7 +7089,7 @@ void loadDataFromDisk(void) {
 void redisOutOfMemoryHandler(size_t allocation_size) {
     serverLog(LL_WARNING,"Out Of Memory allocating %zu bytes!",
         allocation_size);
-    serverPanic("KeyDB aborting for OUT OF MEMORY. Allocating %zu bytes!", 
+    serverPanic("RefitDB aborting for OUT OF MEMORY. Allocating %zu bytes!", 
         allocation_size);
 }
 
@@ -7213,10 +7202,10 @@ static int redisSupervisedUpstart(void) {
 static int redisSupervisedSystemd(void) {
 #ifndef HAVE_LIBSYSTEMD
     serverLog(LL_WARNING,
-            "systemd supervision requested or auto-detected, but Redis is compiled without libsystemd support!");
+            "systemd supervision requested or auto-detected, but RefitDB is compiled without libsystemd support!");
     return 0;
 #else
-    if (redisCommunicateSystemd("STATUS=Redis is loading...\n") <= 0)
+    if (redisCommunicateSystemd("STATUS=RefitDB is loading...\n") <= 0)
         return 0;
     serverLog(LL_NOTICE,
         "Supervised by systemd. Please make sure you set appropriate values for TimeoutStartSec and TimeoutStopSec in your service unit.");
@@ -7240,7 +7229,7 @@ int redisIsSupervised(int mode) {
     } else if (mode == SUPERVISED_SYSTEMD) {
         serverLog(LL_WARNING,
             "WARNING supervised by systemd - you MUST set appropriate values for TimeoutStartSec and TimeoutStopSec in your service unit.");
-        return redisCommunicateSystemd("STATUS=KeyDB is loading...\n");
+        return redisCommunicateSystemd("STATUS=RefitDB is loading...\n");
     }
 
     switch (mode) {
@@ -7409,7 +7398,7 @@ static void validateConfiguration()
 
     if (g_pserver->enable_multimaster && !g_pserver->fActiveReplica) {
         serverLog(LL_WARNING, "ERROR: Multi Master requires active replication to be enabled.");
-        serverLog(LL_WARNING, "\tKeyDB will now exit.  Please update your configuration file.");
+        serverLog(LL_WARNING, "\tRefitDB will now exit.  Please update your configuration file.");
         exit(EXIT_FAILURE);
     }
 
@@ -7462,7 +7451,7 @@ int main(int argc, char **argv) {
 
     {
     SymVer version;
-    version = parseVersion(KEYDB_REAL_VERSION);
+    version = parseVersion(REFITDB_REAL_VERSION);
     serverAssert(version.major >= 0 && version.minor >= 0 && version.build >= 0);
     serverAssert(compareVersion(&version) == VersionCompareResult::EqualVersion);
     }
@@ -7560,12 +7549,12 @@ int main(int argc, char **argv) {
         initSentinel();
     }
 
-    /* Check if we need to start in keydb-check-rdb/aof mode. We just execute
+    /* Check if we need to start in refitdb-check-rdb/aof mode. We just execute
      * the program main. However the program is part of the Redis executable
      * so that we can easily execute an RDB check on loading errors. */
-    if (strstr(argv[0],"keydb-check-rdb") != NULL)
+    if (strstr(argv[0],"refitdb-check-rdb") != NULL)
         redis_check_rdb_main(argc,(const char**)argv,NULL);
-    else if (strstr(argv[0],"keydb-check-aof") != NULL)
+    else if (strstr(argv[0],"refitdb-check-aof") != NULL)
         redis_check_aof_main(argc,argv);
 
     if (argc >= 2) {
@@ -7583,7 +7572,7 @@ int main(int argc, char **argv) {
                 exit(0);
             } else {
                 fprintf(stderr,"Please specify the amount of memory to test in megabytes.\n");
-                fprintf(stderr,"Example: ./keydb-server --test-memory 4096\n\n");
+                fprintf(stderr,"Example: ./refitdb-server --test-memory 4096\n\n");
                 exit(1);
             }
         }
@@ -7636,17 +7625,17 @@ int main(int argc, char **argv) {
     int background = cserver.daemonize && !cserver.supervised;
     if (background) daemonize();
 
-    serverLog(LL_WARNING, "oO0OoO0OoO0Oo KeyDB is starting oO0OoO0OoO0Oo");
+    serverLog(LL_WARNING, "oO0OoO0OoO0Oo RefitDB is starting oO0OoO0OoO0Oo");
     serverLog(LL_WARNING,
-        "KeyDB version=%s, bits=%d, commit=%s, modified=%d, pid=%d, just started",
-            KEYDB_REAL_VERSION,
+        "RefitDB version=%s, bits=%d, commit=%s, modified=%d, pid=%d, just started",
+            REFITDB_REAL_VERSION,
             (sizeof(long) == 8) ? 64 : 32,
             redisGitSHA1(),
             strtol(redisGitDirty(),NULL,10) > 0,
             (int)getpid());
 
     if (argc == 1) {
-        serverLog(LL_WARNING, "Warning: no config file specified, using the default config. In order to specify a config file use %s /path/to/keydb.conf", argv[0]);
+        serverLog(LL_WARNING, "Warning: no config file specified, using the default config. In order to specify a config file use %s /path/to/refitdb.conf", argv[0]);
     } else {
         serverLog(LL_WARNING, "Configuration loaded");
     }
@@ -7666,7 +7655,7 @@ int main(int argc, char **argv) {
                 serverLog(LL_WARNING, "Failed to test the kernel for a bug that could lead to data corruption during background save. "
                                         "Your system could be affected, please report this error.");
             if (!checkIgnoreWarning("ARM64-COW-BUG")) {
-                serverLog(LL_WARNING,"KeyDB will now exit to prevent data corruption. "
+                serverLog(LL_WARNING,"RefitDB will now exit to prevent data corruption. "
                                         "Note that it is possible to suppress this warning by setting the following config: ignore-warnings ARM64-COW-BUG");
                 exit(1);
             }
@@ -7695,7 +7684,7 @@ int main(int argc, char **argv) {
 
     if (background || cserver.pidfile) createPidFile();
     if (cserver.set_proc_title) redisSetProcTitle(NULL);
-    redisAsciiArt();
+    logRunningMode();
     checkTcpBacklogSettings();
 
     if (!g_pserver->sentinel_mode) {

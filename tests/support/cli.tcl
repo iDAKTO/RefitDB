@@ -12,7 +12,7 @@ proc rediscli_tls_config {testsdir} {
 }
 
 proc rediscli {host port {opts {}}} {
-    set cmd [list src/keydb-cli --no-motd -h $host -p $port]
+    set cmd [list src/refitdb-cli --no-motd -h $host -p $port]
     lappend cmd {*}[rediscli_tls_config "tests"]
     lappend cmd {*}$opts
     return $cmd

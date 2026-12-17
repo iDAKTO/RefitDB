@@ -2,5 +2,5 @@
 *.gcno
 *.gcov
 redis.info
-KeyDB.info
+RefitDB.info
 lcov-html

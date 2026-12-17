@@ -418,12 +418,12 @@ void debugCommand(client *c) {
 "DIGEST-VALUE <key> [<key> ...]",
 "    Output a hex signature of the values of all the specified keys.",
 "ERROR <string>",
-"    Return a Redis protocol error with <string> as message. Useful for clients",
-"    unit tests to simulate Redis errors.",
+"    Return a protocol error with <string> as message. Useful for clients",
+"    unit tests to simulate server errors.",
 "LOG <message>",
 "    Write <message> to the server log.",
 "HTSTATS <dbid>",
-"    Return hash table statistics of the specified Redis database.",
+"    Return hash table statistics of the specified database.",
 "HTSTATS-KEY <key>",
 "    Like HTSTATS but for the hash table stored at <key>'s value.",
 "LOADAOF",
@@ -471,7 +471,7 @@ void debugCommand(client *c) {
 "    Crash the server with sigsegv.",
 "SET-ACTIVE-EXPIRE <0|1>",
 "    Setting it to 0 disables expiring keys in background when they are not",
-"    accessed (otherwise the Redis behavior). Setting it to 1 reenables back the",
+"    accessed (otherwise the default behavior). Setting it to 1 reenables back the",
 "    default.",
 "SET-SKIP-CHECKSUM-VALIDATION <0|1>",
 "    Enables or disables checksum checks for RDB files and RESTORE's payload.",
@@ -480,7 +480,7 @@ void debugCommand(client *c) {
 "STRINGMATCH-TEST",
 "    Run a fuzz tester against the stringmatchlen() function.",
 "STRUCTSIZE",
-"    Return the size of different Redis core C structures.",
+"    Return the size of different RefitDB core C structures.",
 "ZIPLIST <key>",
 "    Show low level info about the ziplist encoding of <key>.",
 NULL
@@ -925,7 +925,7 @@ NULL
         addReply(c,shared.ok);
     } else if (!strcasecmp(szFromObj(c->argv[1]),"stringmatch-test") && c->argc == 2) {
         stringmatchlen_fuzz_test();
-        addReplyStatus(c,"Apparently Redis did not crash: test passed");
+        addReplyStatus(c,"Apparently RefitDB did not crash: test passed");
     } else if (!strcasecmp(szFromObj(c->argv[1]), "force-master") && c->argc == 3) {
         c->flags |= CLIENT_MASTER | CLIENT_MASTER_FORCE_REPLY;
         if (!strcasecmp(szFromObj(c->argv[2]), "yes"))
@@ -1120,7 +1120,7 @@ void bugReportStart(void) {
     pthread_mutex_lock(&bug_report_start_mutex);
     if (bug_report_start == 0) {
         serverLogRaw(LL_WARNING|LL_RAW,
-        "\n\n=== KEYDB BUG REPORT START: Cut & paste starting from here ===\n");
+        "\n\n=== REFITDB BUG REPORT START: Cut & paste starting from here ===\n");
         bug_report_start = 1;
     }
     pthread_mutex_unlock(&bug_report_start_mutex);
@@ -2029,7 +2029,7 @@ void sigsegvHandler(int sig, siginfo_t *info, void *secret) {
 
     bugReportStart();
     serverLog(LL_WARNING,
-        "KeyDB %s crashed by signal: %d, si_code: %d", KEYDB_REAL_VERSION, sig, info->si_code);
+        "RefitDB %s crashed by signal: %d, si_code: %d", REFITDB_REAL_VERSION, sig, info->si_code);
     if (sig == SIGSEGV || sig == SIGBUS) {
         serverLog(LL_WARNING,
         "Accessing address: %p", (void*)info->si_addr);
@@ -2084,10 +2084,10 @@ void bugReportEnd(int killViaSignal, int sig) {
     struct sigaction act;
 
     serverLogRaw(LL_WARNING|LL_RAW,
-"\n=== KEYDB BUG REPORT END. Make sure to include from START to END. ===\n\n"
+"\n=== REFITDB BUG REPORT END. Make sure to include from START to END. ===\n\n"
 "       Please report the crash by opening an issue on github:\n\n"
-"           https://github.com/JohnSully/KeyDB/issues\n\n"
-"  Suspect RAM error? Use keydb-server --test-memory to verify it.\n\n"
+"           https://github.com/iDAKTO/RefitDB/issues\n\n"
+"  Suspect RAM error? Use refitdb-server --test-memory to verify it.\n\n"
 );
 
     /* free(messages); Don't call free() with possibly corrupted memory. */

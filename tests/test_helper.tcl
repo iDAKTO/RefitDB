@@ -5,7 +5,7 @@
 package require Tcl 8.5
 
 set tcl_precision 17
-source tests/support/keydb.tcl
+source tests/support/refitdb.tcl
 source tests/support/server.tcl
 source tests/support/tmpfile.tcl
 source tests/support/test.tcl
@@ -58,8 +58,8 @@ set ::all_tests {
     integration/psync2-reg
     integration/psync2-pingoff
     integration/failover
-    integration/keydb-cli
-    integration/keydb-benchmark
+    integration/refitdb-cli
+    integration/refitdb-benchmark
     integration/replication-fast
     integration/replication-psync-multimaster
     unit/pubsub
@@ -745,12 +745,12 @@ for {set j 0} {$j < [llength $argv]} {incr j} {
 }
 
 # Check if we compiled with flash
-set status [catch {exec src/keydb-server --is-flash-enabled}]
+set status [catch {exec src/refitdb-server --is-flash-enabled}]
 if {$status == 0} {
-    puts "KeyDB was built with FLASH, including FLASH tests"
+    puts "RefitDB was built with FLASH, including FLASH tests"
     set ::flash_enabled 1
 } else {
-    puts "KeyDB was not built with FLASH.  Excluding FLASH tests"
+    puts "RefitDB was not built with FLASH.  Excluding FLASH tests"
     set ::flash_enabled 0
 }
 

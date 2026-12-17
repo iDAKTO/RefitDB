@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Help us improve KeyDB by reporting a bug
+about: Help us improve RefitDB by reporting a bug
 title: '[BUG]'
 labels: ''
 assignees: ''

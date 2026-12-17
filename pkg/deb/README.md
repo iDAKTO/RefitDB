@@ -1,4 +1,4 @@
-### KeyDB DEB Package Source Builds
+### RefitDB DEB Package Source Builds
 
 This directory contains scripts and components needed to generate debian packages on different distributions/architectures using source
 

@@ -351,7 +351,7 @@ start_server {tags {"other"}} {
             set cmdline [read_proc_title [srv 0 pid]]
 
             assert_equal "TEST" [lindex $cmdline 0]
-            assert_match "*/keydb-server" [lindex $cmdline 1]
+            assert_match "*/refitdb-server" [lindex $cmdline 1]
             
             if {$::tls} {
                 set expect_port 0
@@ -373,4 +373,88 @@ start_server {tags {"other"}} {
             assert_match {*template format is invalid*} $err
         }
     }
+}
+
+start_server {tags {"other"} overrides {enable-motd yes}} {
+    test {enable-motd is still accepted but has no effect} {
+        # The message of the day was removed: configuration files that set
+        # enable-motd must still load.
+        assert_equal {pong} [string tolower [r ping]]
+        assert_equal {enable-motd yes} [r config get enable-motd]
+    }
+
+    test {refitdb-server and refitdb-cli do not fetch a message of the day} {
+        # The MOTD was fetched from a server of the former maintainers at
+        # startup. Check that no binary still refers to it.
+        foreach bin {src/refitdb-server src/refitdb-cli} {
+            set fd [open $bin rb]
+            set content [read $fd]
+            close $fd
+            assert_equal -1 [string first {api.keydb.dev} $content]
+        }
+    }
+}
+
+start_server {tags {"other"} overrides {always-show-logo yes}} {
+    test {The startup log shows no ASCII logo nor link to the former documentation} {
+        # The logo linked to docs.keydb.dev, run by the former maintainers.
+        # The server now logs a single line with its mode and port instead,
+        # even when always-show-logo is set.
+        set log [exec cat [srv 0 stdout]]
+        assert_match "*Running mode=standalone, port=*" $log
+        assert_equal -1 [string first {docs.keydb.dev} $log]
+        assert_equal -1 [string first {_-(+)-_} $log]
+    }
+}
+
+start_server {tags {"other"} overrides {hz 100}} {
+    # The fork is named RefitDB: refitdb.* commands, the Lua "refitdb" table
+    # and INFO refitdb are aliases of their keydb names, which still work.
+    test {refitdb.* commands are aliases of the keydb.* commands} {
+        r flushall
+        r set a 1
+        assert_equal {1 0} [r refitdb.mexists a b]
+        assert_equal [r keydb.mexists a b] [r refitdb.mexists a b]
+
+        r hset h f1 v
+        assert_equal 1 [r refitdb.hrename h f1 f2]
+        assert_equal {f2 v} [r hgetall h]
+
+        r refitdb.nhset nh v
+        assert_equal [r keydb.nhget nh] [r refitdb.nhget nh]
+
+        r refitdb.cron testjob single 0 1 {redis.call("incr", "cronkey")} 1 cronkey
+        wait_for_condition 50 100 {
+            [r get cronkey] eq 1
+        } else {
+            fail "refitdb.cron did not run the job"
+        }
+    }
+
+    test {The refitdb Lua table is an alias of the redis table} {
+        r set mykey myval
+        assert_equal myval [r eval {return refitdb.call('get', KEYS[1])} 1 mykey]
+        assert_equal 1 [r eval {return rawequal(refitdb, redis) and rawequal(keydb, redis)} 0]
+    }
+
+    test {INFO refitdb is an alias of INFO keydb} {
+        assert_match "*mvcc_depth:*" [r info refitdb]
+        assert_equal [r info keydb] [r info refitdb]
+    }
+}
+
+test {A configuration error message names RefitDB} {
+    # multi-master without active-replica makes the server exit at startup
+    # with a message that names the product.
+    catch {exec src/refitdb-server --port 0 --multi-master yes --active-replica no} out
+    assert_match "*Multi Master requires active replication*" $out
+    assert_match "*RefitDB will now exit*" $out
+    assert_no_match "*KeyDB*" $out
+}
+
+test {refitdb-cli names RefitDB when it cannot connect} {
+    # Nothing listens on port 1: the connection is refused.
+    catch {exec src/refitdb-cli -p 1 ping} out
+    assert_match "*Could not connect to RefitDB at*" $out
+    assert_no_match "*Redis*" $out
 }
