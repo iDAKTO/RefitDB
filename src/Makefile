@@ -79,10 +79,10 @@ ifeq ($(USE_SYSTEM_ROCKSDB),yes)
 	FINAL_CXXFLAGS+= $(shell pkg-config --cflags rocksdb) -DENABLE_ROCKSDB
 
 else
-	FINAL_LIBS+= -lz -lcrypto -lbz2 -lzstd -llz4 -lsnappy
 	CXXFLAGS+= -I../deps/rocksdb/include/ -DENABLE_ROCKSDB
 	FINAL_CXXFLAGS+= -I../deps/rocksdb/include/
-	FINAL_LIBS+= ../deps/rocksdb/librocksdb.a 
+# librocksdb.a goes before the libraries it uses, for static links
+	FINAL_LIBS+= ../deps/rocksdb/librocksdb.a -lz -lcrypto -lbz2 -lzstd -llz4 -lsnappy
 	DEPENDENCY_TARGETS+= rocksdb
 endif
 endif
@@ -395,7 +395,14 @@ OS := $(shell cat /etc/os-release | grep ID= | head -n 1 | cut -d'=' -f2)
 ifeq ($(OS),alpine)
     FINAL_CXXFLAGS+=-DUNW_LOCAL_ONLY
 	FINAL_CXXFLAGS+=-DALPINE
+ifneq ($(findstring -static,$(FINAL_LDFLAGS)),)
+# A static libunwind also needs its private dependencies (liblzma). It
+# defines _Unwind_* functions too: take those from libgcc_eh, which C++
+# exceptions rely on, by listing it first.
+	FINAL_LIBS += -lgcc_eh $(shell $(PKG_CONFIG) --static --libs libunwind)
+else
     FINAL_LIBS += -lunwind
+endif
 endif
 
 

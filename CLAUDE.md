@@ -51,7 +51,7 @@ Allowed types:
 | `test`     | Adding or fixing tests only                                |
 | `docs`     | Documentation only                                         |
 | `build`    | Build system, Makefiles, dependencies under `deps/`        |
-| `ci`       | CI configuration (`.github/workflows/`, `ci.yaml`, ...)    |
+| `ci`       | CI configuration (`.github/workflows/`)                    |
 | `style`    | Formatting, whitespace, no code meaning change             |
 | `chore`    | Maintenance that fits nothing above                        |
 | `revert`   | Reverting a previous commit                                |
@@ -235,6 +235,60 @@ Porting code from another project (backports):
   returns `ahead` or `identical` when the commit is on that branch.
 - Name the source project, commit and branch in the commit message, for example
   "as upstream Redis does in f3304e009 (6.2 branch)".
+
+Third-party licenses:
+
+- `deps/README.md` lists the license of every dependency and which binaries link it.
+  Update it when adding or upgrading a dependency, and keep the dependency's license
+  file in its directory.
+- Binary packages must ship those license files. The Docker images do so in
+  `/usr/share/doc/keydb/` (see [Docker images](#docker-images)). The RPM and DEB
+  packages in `pkg/` only ship part of them (open work).
+
+## Docker images
+
+`pkg/docker/` builds three images from the local sources (run from the repository root;
+the build context has no `.git`, so the revision is passed as build arguments):
+
+```sh
+docker build -f pkg/docker/Dockerfile \
+    --build-arg GIT_SHA1=$(git rev-parse --short=8 HEAD) \
+    --build-arg GIT_DIRTY=$(git diff --no-ext-diff | wc -l) -t keydb .
+docker build -f pkg/docker/Dockerfile.distroless \
+    --build-arg GIT_SHA1=$(git rev-parse --short=8 HEAD) \
+    --build-arg GIT_DIRTY=$(git diff --no-ext-diff | wc -l) -t keydb:distroless .
+docker build -f pkg/docker/Dockerfile.distroless --target distroless-compat \
+    --build-arg GIT_SHA1=$(git rev-parse --short=8 HEAD) \
+    --build-arg GIT_DIRTY=$(git diff --no-ext-diff | wc -l) -t keydb:distroless-compat .
+pkg/docker/test-image.sh keydb $(git rev-parse --short=8 HEAD)   # smoke tests
+```
+
+- `Dockerfile`: the main image, Alpine 3.25 (GCC 15), dynamically linked, with an
+  entrypoint script (`docker-entrypoint.sh`: `KEYDB_PASSWORD`, drops root with su-exec).
+- `Dockerfile.distroless`: KeyDB linked statically against musl
+  (`KEYDB_LDFLAGS=-static`) on `gcr.io/distroless/static-debian13:nonroot`. No shell,
+  no `KEYDB_PASSWORD`, no module loading (no `dlopen` in a static binary).
+- `Dockerfile.distroless --target distroless-compat`: the distroless image plus a
+  static BusyBox shell for Kubernetes init containers and startup scripts. Its
+  applets are a closed list (`pkg/docker/busybox.config`, applied by
+  `build-busybox.sh` on top of `allnoconfig`, which ignores `KCONFIG_ALLCONFIG`)
+  with no networking applet; `test-image.sh` checks the exact list, so update both
+  together. BusyBox is GPL-2.0: the image ships its license and complete source
+  in `/usr/share/doc/keydb/busybox/`. The default target stays the shell-less image.
+- Both use `build.sh` (build flags `BUILD_TLS=yes ENABLE_FLASH=yes NO_MOTD=yes`; the MOTD
+  would fetch `api.keydb.dev` at startup). Each Dockerfile has its own
+  `<name>.dockerignore`: keep the two in sync.
+- Licenses: both images ship `COPYING` and the `deps/` licenses; the distroless image
+  also ships the licenses of the statically linked Alpine libraries, kept in
+  `pkg/docker/licenses/` with an index of versions and sources. Update them when
+  `ALPINE_VERSION` or the linked libraries change.
+- Run `test-image.sh` on the three images after any change in `pkg/docker/`, `src/Makefile`
+  or `deps/`. It covers startup, non-root user, persistence, FLASH, `KEYDB_PASSWORD`,
+  the license files and the BusyBox applet list of `distroless-compat`.
+- Build quirks already handled, do not undo them: RocksDB 7.9.2 needs
+  `-include cstdint` with GCC 13+ (`deps/Makefile`); static links need `librocksdb.a`
+  before its libraries, `-lgcc_eh` before libunwind, and KeyDB's `zcalloc` renamed to
+  `keydb_zcalloc` (macro in `zmalloc.h`) because zlib has its own `zcalloc`.
 
 ## Known issues
 

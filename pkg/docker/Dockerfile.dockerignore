@@ -1,0 +1,27 @@
+# Build context of pkg/docker/Dockerfile (the root of the repository).
+# Only the sources are needed: leave out git metadata, test data and
+# anything built on the host, which must not end up in a musl build.
+.git
+tests
+**/*.o
+**/*.d
+**/*.a
+**/*.so
+**/*.gcda
+**/*.gcno
+**/.make-*
+src/release.h
+src/keydb-server
+src/keydb-cli
+src/keydb-benchmark
+src/keydb-sentinel
+src/keydb-check-aof
+src/keydb-check-rdb
+src/keydb-diagnostic-tool
+deps/lua/src/lua
+deps/lua/src/luac
+deps/jemalloc/config.status
+deps/jemalloc/config.log
+deps/jemalloc/config.stamp
+deps/jemalloc/Makefile
+deps/jemalloc/lib

@@ -1,0 +1,118 @@
+# syntax=docker/dockerfile:1
+#
+# Distroless KeyDB Docker image: KeyDB linked statically against musl, on a
+# base image with no shell and no package manager. Built from the local
+# sources; run from the root of the repository:
+#
+#   docker build -f pkg/docker/Dockerfile.distroless -t keydb:distroless .
+#
+# The distroless-compat target adds a minimal static BusyBox shell, for
+# Kubernetes init containers and startup scripts:
+#
+#   docker build -f pkg/docker/Dockerfile.distroless --target distroless-compat \
+#       -t keydb:distroless-compat .
+#
+# See pkg/docker/README.md for the build arguments and the differences with
+# the Alpine image (pkg/docker/Dockerfile).
+
+ARG ALPINE_VERSION=3.25
+ARG DISTROLESS_IMAGE=gcr.io/distroless/static-debian13:nonroot
+ARG BUSYBOX_VERSION=1.38.0
+ARG BUSYBOX_SHA256=34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2
+
+FROM alpine:${ALPINE_VERSION} AS build
+# The *-static packages provide the libraries for the static link.
+RUN apk add --no-cache \
+        bash \
+        bzip2-dev \
+        bzip2-static \
+        coreutils \
+        g++ \
+        gcc \
+        libunwind-dev \
+        libunwind-static \
+        linux-headers \
+        lz4-dev \
+        lz4-static \
+        make \
+        musl-dev \
+        openssl-dev \
+        openssl-libs-static \
+        perl \
+        pkgconf \
+        snappy-dev \
+        snappy-static \
+        util-linux-dev \
+        util-linux-static \
+        xz-static \
+        zlib-dev \
+        zlib-static \
+        zstd-dev \
+        zstd-static
+WORKDIR /src
+COPY . .
+# The build context has no .git directory: take the revision from the
+# build arguments instead.
+ARG GIT_SHA1=00000000
+ARG GIT_DIRTY=0
+ENV GIT_SHA1=${GIT_SHA1} GIT_DIRTY=${GIT_DIRTY}
+
+RUN set -eux; \
+        pkg/docker/build.sh KEYDB_LDFLAGS=-static; \
+        # fail if a binary still needs a dynamic loader
+        for f in keydb-server keydb-cli; do \
+            if readelf -l /out/usr/local/bin/$f | grep -q INTERP; then \
+                echo "$f is not statically linked" >&2; exit 1; \
+            fi; \
+        done; \
+        # file tree of the distroless image, built here to keep the symlinks
+        mkdir -p /rootfs/usr/local/bin /rootfs/usr/share/doc /rootfs-data/data /rootfs-data/flash; \
+        cd /out/usr/local/bin; \
+        cp -a keydb-server keydb-sentinel keydb-check-rdb keydb-check-aof keydb-cli redis-cli \
+            /rootfs/usr/local/bin/; \
+        cp -a /out/etc /rootfs/; \
+        cp -a /out/usr/share/doc/keydb /rootfs/usr/share/doc/; \
+        # the system libraries are linked in too: ship their licenses
+        cp -a /src/pkg/docker/licenses /rootfs/usr/share/doc/keydb/system
+
+# Static BusyBox with only the applets of busybox.config (no networking
+# applet), for the distroless-compat target. BusyBox is GPL-2.0: the image
+# ships its license and its complete source, configuration and build script.
+FROM alpine:${ALPINE_VERSION} AS busybox
+RUN apk add --no-cache gcc linux-headers make musl-dev
+ARG BUSYBOX_VERSION
+ARG BUSYBOX_SHA256
+WORKDIR /busybox
+COPY pkg/docker/build-busybox.sh pkg/docker/busybox.config pkg/docker/busybox-README.md ./
+RUN set -eux; \
+        src=busybox-${BUSYBOX_VERSION}; \
+        wget -q "https://busybox.net/downloads/$src.tar.bz2"; \
+        echo "${BUSYBOX_SHA256}  $src.tar.bz2" | sha256sum -c -; \
+        tar -xjf "$src.tar.bz2"; \
+        ./build-busybox.sh "$src" busybox.config /rootfs; \
+        doc=/rootfs/usr/share/doc/keydb/busybox; \
+        mkdir -p "$doc"; \
+        cp "$src/LICENSE" "$src.tar.bz2" busybox.config build-busybox.sh "$doc/"; \
+        cp "$src/.config" "$doc/$src.config"; \
+        cp busybox-README.md "$doc/README.md"
+
+# The image cannot load modules (no dlopen in a static binary) and does not
+# handle KEYDB_PASSWORD (no entrypoint script).
+FROM ${DISTROLESS_IMAGE} AS distroless
+COPY --from=build /rootfs/ /
+COPY --from=build --chown=nonroot:nonroot /rootfs-data/ /
+USER nonroot
+VOLUME /data
+WORKDIR /data
+EXPOSE 6379
+ENTRYPOINT ["keydb-server"]
+CMD ["/etc/keydb/keydb.conf"]
+
+# Same image with a minimal shell in /usr/bin, also reached through /bin
+# (sh, coreutils-like applets, sed, awk, grep, timeout...), for init
+# containers and startup scripts.
+FROM distroless AS distroless-compat
+COPY --from=busybox /rootfs/ /
+
+# Default target: the distroless image, without a shell.
+FROM distroless

@@ -43,8 +43,6 @@ The KeyDB team maintains this project as part of Snap Inc. KeyDB is used by Snap
 Additional Resources
 --------------------
 
-Try the KeyDB [Docker Image](https://hub.docker.com/r/eqalpha/keydb)
-
 Join us on [Slack](https://docs.keydb.dev/slack/)
 
 Learn more using KeyDB's extensive [documentation](https://docs.keydb.dev)
