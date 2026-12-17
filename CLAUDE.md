@@ -325,6 +325,11 @@ Update this list when one is fixed or found.
     under CPU load never failed.
   - "Active defrag with active replica" (`unit/memefficiency`): a defrag cycle
     took 550 ms (`$max_latency <= 30`).
+  - "MVCC Updates Correctly" (`integration/replication-multimaster-connect`):
+    a node did not end with the last write (`Expected 'no' to be equal to
+    'yes'`). The test orders two writes on different nodes with a 2 ms
+    `after`, which their MVCC timestamps may not resolve under load. It
+    passed 5 runs of the file on its own.
 
   The suite run of December 2026 passed everything else, including the tests
   fixed that month: the crash report tests of `integration/logging` (log
