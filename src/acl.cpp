@@ -1729,11 +1729,11 @@ cleanup:
 void ACLLoadUsersAtStartup(void) {
     if (g_pserver->acl_filename[0] != '\0' && listLength(UsersToLoad) != 0) {
         serverLog(LL_WARNING,
-            "Configuring RefitDB with users defined in keydb.conf and at "
+            "Configuring RefitDB with users defined in refitdb.conf and at "
             "the same setting an ACL file path is invalid. This setup "
             "is very likely to lead to configuration errors and security "
             "holes, please define either an ACL file or declare users "
-            "directly in your keydb.conf, but not both.");
+            "directly in your refitdb.conf, but not both.");
         exit(1);
     }
 

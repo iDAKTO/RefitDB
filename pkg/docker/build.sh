@@ -29,7 +29,7 @@ sed -e 's/^\(daemonize .*\)$/# \1/' \
     -e 's/^\(logfile .*\)$/# \1/' \
     -e 's/protected-mode yes/protected-mode no/g' \
     -e 's/^\(bind .*\)$/# \1/' \
-    keydb.conf > "$OUT/etc/keydb/keydb.conf"
+    refitdb.conf > "$OUT/etc/keydb/keydb.conf"
 ln -s keydb.conf "$OUT/etc/keydb/redis.conf"
 
 # Ship the licenses of KeyDB, of the third-party code embedded in it and of

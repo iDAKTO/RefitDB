@@ -6622,18 +6622,18 @@ void version(void) {
 }
 
 void usage(void) {
-    fprintf(stderr,"Usage: ./refitdb-server [/path/to/keydb.conf] [options] [-]\n");
+    fprintf(stderr,"Usage: ./refitdb-server [/path/to/refitdb.conf] [options] [-]\n");
     fprintf(stderr,"       ./refitdb-server - (read config from stdin)\n");
     fprintf(stderr,"       ./refitdb-server -v or --version\n");
     fprintf(stderr,"       ./refitdb-server -h or --help\n");
     fprintf(stderr,"       ./refitdb-server --test-memory <megabytes>\n\n");
     fprintf(stderr,"Examples:\n");
     fprintf(stderr,"       ./refitdb-server (run the server with default conf)\n");
-    fprintf(stderr,"       ./refitdb-server /etc/keydb/6379.conf\n");
+    fprintf(stderr,"       ./refitdb-server /etc/refitdb/6379.conf\n");
     fprintf(stderr,"       ./refitdb-server --port 7777\n");
     fprintf(stderr,"       ./refitdb-server --port 7777 --replicaof 127.0.0.1 8888\n");
-    fprintf(stderr,"       ./refitdb-server /etc/mykeydb.conf --loglevel verbose -\n");
-    fprintf(stderr,"       ./refitdb-server /etc/mykeydb.conf --loglevel verbose\n\n");
+    fprintf(stderr,"       ./refitdb-server /etc/myrefitdb.conf --loglevel verbose -\n");
+    fprintf(stderr,"       ./refitdb-server /etc/myrefitdb.conf --loglevel verbose\n\n");
     fprintf(stderr,"Sentinel mode:\n");
     fprintf(stderr,"       ./refitdb-server /etc/sentinel.conf --sentinel\n");
     exit(1);
@@ -7614,7 +7614,7 @@ int main(int argc, char **argv) {
             (int)getpid());
 
     if (argc == 1) {
-        serverLog(LL_WARNING, "Warning: no config file specified, using the default config. In order to specify a config file use %s /path/to/keydb.conf", argv[0]);
+        serverLog(LL_WARNING, "Warning: no config file specified, using the default config. In order to specify a config file use %s /path/to/refitdb.conf", argv[0]);
     } else {
         serverLog(LL_WARNING, "Configuration loaded");
     }
