@@ -265,7 +265,7 @@ def main(test, flush):
     asyncore.loop()
     print("Done.")
 
-parser = argparse.ArgumentParser(description="Test use cases for KeyDB.")
+parser = argparse.ArgumentParser(description="Test use cases for RefitDB.")
 parser.add_argument('test', choices=[x[5:] for x in filter(lambda name: name.startswith("init_"), globals().keys())], help="which test to run")
 parser.add_argument('-c', '--clients', type=int, default=50, help="number of running clients to use")
 parser.add_argument('-k', '--keys', type=int, default=100000, help="number of keys to choose from for random tests")

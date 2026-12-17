@@ -529,7 +529,7 @@ DEP = $(REDIS_SERVER_OBJ:%.o=%.d) $(KEYDB_SERVER_OBJ:%.o=%.d) $(REDIS_CLI_OBJ:%.
 	$(KEYDB_AS) $< -o $@
 
 clean:
-	rm -rf $(REDIS_SERVER_NAME) $(REDIS_SENTINEL_NAME) $(REDIS_CLI_NAME) $(REDIS_BENCHMARK_NAME) $(REDIS_CHECK_RDB_NAME) $(REDIS_CHECK_AOF_NAME) $(KEYDB_DIAGNOSTIC_NAME) *.o *.gcda *.gcno *.gcov KeyDB.info lcov-html Makefile.dep
+	rm -rf $(REDIS_SERVER_NAME) $(REDIS_SENTINEL_NAME) $(REDIS_CLI_NAME) $(REDIS_BENCHMARK_NAME) $(REDIS_CHECK_RDB_NAME) $(REDIS_CHECK_AOF_NAME) $(KEYDB_DIAGNOSTIC_NAME) *.o *.gcda *.gcno *.gcov RefitDB.info lcov-html Makefile.dep
 	rm -rf storage/*.o
 	rm -rf refitdb-server
 	rm -f $(DEP)
@@ -558,9 +558,9 @@ check: test
 lcov:
 	$(MAKE) gcov
 	@(set -e; cd ..; ./runtest --config server-threads 3; ./runtest-sentinel; ./runtest-cluster; ./runtest-moduleapi)
-	@geninfo -o KeyDB.info --no-external .
-	@genhtml --legend -o lcov-html KeyDB.info
-	@genhtml --legend -o lcov-html KeyDB.info | grep lines | awk '{print $$2;}' | sed 's/%//g'
+	@geninfo -o RefitDB.info --no-external .
+	@genhtml --legend -o lcov-html RefitDB.info
+	@genhtml --legend -o lcov-html RefitDB.info | grep lines | awk '{print $$2;}' | sed 's/%//g'
 
 .PHONY: lcov
 
