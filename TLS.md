@@ -21,7 +21,7 @@ To run RefitDB test suite with TLS, you'll need TLS support for TCL (i.e.
 
 ### Running manually
 
-To manually run a Redis server with TLS mode (assuming `gen-test-certs.sh` was
+To manually run a RefitDB server with TLS mode (assuming `gen-test-certs.sh` was
 invoked so sample certificates/keys are available):
 
     ./src/refitdb-server --tls-port 6379 --port 0 \
@@ -29,7 +29,7 @@ invoked so sample certificates/keys are available):
         --tls-key-file ./tests/tls/client.key \
         --tls-ca-cert-file ./tests/tls/ca.crt
 
-To connect to this Redis server with `refitdb-cli`:
+To connect to this RefitDB server with `refitdb-cli`:
 
     ./src/refitdb-cli --tls \
         --cert ./tests/tls/refitdb.crt \
@@ -48,7 +48,7 @@ Connections
 All socket operations now go through a connection abstraction layer that hides
 I/O and read/write event handling from the caller.
 
-Note that unlike Redis 6.2, RefitDB fully supports multithreading of TLS connections.
+Note that RefitDB fully supports multithreading of TLS connections.
 
 To-Do List
 ----------
