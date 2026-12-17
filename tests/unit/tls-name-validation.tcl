@@ -16,77 +16,77 @@ if {$::tls} {
     }
 
     test {TLS: Able to connect with matching CN} {
-        start_server {tags {"tls"} overrides {tls-allowlist client.keydb.dev}} {
+        start_server {tags {"tls"} overrides {tls-allowlist client.refitdb.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect with matching SAN} {
-        start_server {tags {"tls"} overrides {tls-allowlist san1.keydb.dev}} {
+        start_server {tags {"tls"} overrides {tls-allowlist san1.refitdb.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect with matching CN with wildcard} {
-        start_server {tags {"tls"} overrides {tls-allowlist client*.dev}} {
+        start_server {tags {"tls"} overrides {tls-allowlist client*.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect with matching SAN with wildcard} {
-        start_server {tags {"tls"} overrides {tls-allowlist san*.dev}} {
+        start_server {tags {"tls"} overrides {tls-allowlist san*.test}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect while with CN having a comprehensive list} {
-        start_server {tags {"tls"} overrides {tls-allowlist {dummy.keydb.dev client.keydb.dev other.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {dummy.refitdb.test client.refitdb.test other.refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect while with SAN having a comprehensive list} {
-        start_server {tags {"tls"} overrides {tls-allowlist {dummy.keydb.dev san2.keydb.dev other.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {dummy.refitdb.test san2.refitdb.test other.refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect while with CN having a comprehensive list with wildcards} {
-        start_server {tags {"tls"} overrides {tls-allowlist {dummy.* client*.dev other.*}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {dummy.* client*.test other.*}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to connect while with SAN having a comprehensive list with wildcards} {
-        start_server {tags {"tls"} overrides {tls-allowlist {dummy.* san*.dev other.*}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {dummy.* san*.test other.*}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Not matching CN or SAN rejected} {
-        start_server {tags {"tls"} overrides {tls-allowlist {client.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {client.refitdb.test}}} {
             catch {set r2 [redis_client_tls -keyfile "$::tlsdir/client2.key" -certfile "$::tlsdir/client2.crt" -require 1 -cafile "$::tlsdir/ca.crt"]} e
             assert_match {*I/O error reading reply*} $e
         }
     }
 
     test {TLS: Able to match against DNS SAN} {
-        start_server {tags {"tls"} overrides {tls-allowlist {san1.keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {san1.refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
     }
 
     test {TLS: Able to match against email SAN} {
-        start_server {tags {"tls"} overrides {tls-allowlist {someone@keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {someone@refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }
@@ -107,7 +107,7 @@ if {$::tls} {
     }
 
     test {TLS: Able to match against URI SAN} {
-        start_server {tags {"tls"} overrides {tls-allowlist {https://keydb.dev}}} {
+        start_server {tags {"tls"} overrides {tls-allowlist {https://refitdb.test}}} {
             catch {r PING} e
             assert_match {PONG} $e
         }

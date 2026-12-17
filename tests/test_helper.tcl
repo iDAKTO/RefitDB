@@ -5,7 +5,7 @@
 package require Tcl 8.5
 
 set tcl_precision 17
-source tests/support/keydb.tcl
+source tests/support/refitdb.tcl
 source tests/support/server.tcl
 source tests/support/tmpfile.tcl
 source tests/support/test.tcl
@@ -58,8 +58,8 @@ set ::all_tests {
     integration/psync2-reg
     integration/psync2-pingoff
     integration/failover
-    integration/keydb-cli
-    integration/keydb-benchmark
+    integration/refitdb-cli
+    integration/refitdb-benchmark
     integration/replication-fast
     integration/replication-psync-multimaster
     unit/pubsub

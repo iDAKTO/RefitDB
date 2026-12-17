@@ -32,8 +32,8 @@ invoked so sample certificates/keys are available):
 To connect to this Redis server with `refitdb-cli`:
 
     ./src/refitdb-cli --tls \
-        --cert ./tests/tls/keydb.crt \
-        --key ./tests/tls/keydb.key \
+        --cert ./tests/tls/refitdb.crt \
+        --key ./tests/tls/refitdb.key \
         --cacert ./tests/tls/ca.crt
 
 This will disable TCP and enable TLS on port 6379. It's also possible to have
