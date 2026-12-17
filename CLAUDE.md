@@ -8,7 +8,7 @@ GitHub: every change should be easy to review, well tested, and consistent with 
 
 RefitDB is iDAKTO's fork of KeyDB (`github.com/iDAKTO/RefitDB`). KeyDB is based on
 Redis 6.2.6; Snap Inc., its previous owner, has not maintained it since March 2024, and
-iDAKTO forked it under the name RefitDB for use in its products (see "Project Support"
+iDAKTO forked it under the name RefitDB for use in its products (see "History"
 in `README.md`). There is no upstream to sync with anymore: fixes are written here or ported
 from other projects under the rules of [Licensing and provenance](#licensing-and-provenance).
 
@@ -255,11 +255,21 @@ Testing practice:
 
 KeyDB is BSD-3-Clause (`COPYING`), and the README announces that RefitDB stays under
 BSD-3: write all new code under BSD-3 unless the maintainers decide otherwise. Keep
-every existing copyright notice, including in the package copyright files. Do not use
+every existing copyright notice, including in the package copyright files, and keep
+the "License" and "Trademarks" sections of `README.md` accurate. Do not use
 the names of Redis, Snap Inc. or other contributors to endorse the fork, and do not
 present it as the official successor of KeyDB: "KeyDB" is reported as a trademark
 registered by Snap Inc. (to be confirmed), so never name a new artifact or product
-"KeyDB". Factual mentions ("RefitDB is a fork of KeyDB") are fine.
+"KeyDB". Factual mentions ("RefitDB is a fork of KeyDB") are fine. Keep trademark
+statements to the minimum in `README.md`. The Redis trademark policy
+(redis.io/legal/trademark-policy, updated 2026-09-15) does not let a fork use the
+Redis name in its description, except for the factual sentence "RefitDB includes
+code that is based on a fork of Redis® Open Source version 6.2", with the
+attribution "Redis is a registered trademark of Redis Ltd. Any rights therein are
+reserved to Redis Ltd." on the same page. Never call RefitDB "Redis compatible",
+and do not put Redis in a product, package or domain name. For KeyDB, only state
+that RefitDB is not affiliated with Snap Inc. or the authors of KeyDB, without
+naming a trademark owner.
 
 Porting code from another project (backports):
 
@@ -428,8 +438,8 @@ Update this list when one is fixed or found.
 - `unit/violations` is not in `::all_tests`: it checks 2-4 GB values and needs about
   10 GB of memory. Run it by hand (`./runtest --single unit/violations`) after a
   change to length handling.
-- The README still links to `docs.keydb.dev`, run by the previous maintainers, for
-  lack of RefitDB documentation.
+- There is no RefitDB documentation site: do not link to `docs.keydb.dev`, run by the
+  former maintainers of KeyDB. `refitdb.conf` documents every option.
 - Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
   (5c4246b554d9), so a client cannot grow memory with subscriptions past `maxmemory`.
   Valkey 7.2 does not, and with it a Sentinel cannot subscribe to the hello channel
