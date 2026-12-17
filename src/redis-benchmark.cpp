@@ -286,7 +286,7 @@ static redisContext *getRedisContext(const char *ip, int port,
     else
         ctx = redisConnectUnix(hostsocket);
     if (ctx == NULL || ctx->err) {
-        fprintf(stderr,"Could not connect to Redis at ");
+        fprintf(stderr,"Could not connect to RefitDB at ");
         const char *err = (ctx != NULL ? ctx->errstr : "");
         if (hostsocket == NULL)
             fprintf(stderr,"%s:%d: %s\n",ip,port,err);
@@ -708,7 +708,7 @@ static client createClient(const char *cmd, size_t len, client from, int thread_
         c->context = redisConnectUnixNonBlock(config.hostsocket);
     }
     if (c->context->err) {
-        fprintf(stderr,"Could not connect to Redis at ");
+        fprintf(stderr,"Could not connect to RefitDB at ");
         if (config.hostsocket == NULL || is_cluster_client)
             fprintf(stderr,"%s:%d: %s\n",ip,port,c->context->errstr);
         else
@@ -1574,7 +1574,7 @@ usage:
 " -h <hostname>      Server hostname (default 127.0.0.1)\n"
 " -p <port>          Server port (default 6379)\n"
 " -s <socket>        Server socket (overrides host and port)\n"
-" -a <password>      Password for Redis Auth\n"
+" -a <password>      Password for RefitDB Auth\n"
 " --user <username>  Used to send ACL style 'AUTH username pass'. Needs -a.\n"
 " -c <clients>       Number of parallel connections (default 50)\n"
 " -n <requests>      Total number of requests (default 100000)\n"

@@ -2198,7 +2198,7 @@ int ldbStartSession(client *c) {
             /* Log the creation of the child and close the listening
              * socket to make sure if the parent crashes a reset is sent
              * to the clients. */
-            serverLog(LL_WARNING,"Redis forked for debugging eval");
+            serverLog(LL_WARNING,"RefitDB forked for debugging eval");
         } else {
             /* Parent */
             listAddNodeTail(ldb.children,(void*)(unsigned long)cp);
@@ -2207,7 +2207,7 @@ int ldbStartSession(client *c) {
         }
     } else {
         serverLog(LL_WARNING,
-            "Redis synchronous debugging eval session started");
+            "RefitDB synchronous debugging eval session started");
     }
 
     /* Setup our debugging session. */
@@ -2244,7 +2244,7 @@ void ldbEndSession(client *c) {
         exitFromChild(0);
     } else {
         serverLog(LL_WARNING,
-            "Redis synchronous debugging eval session ended");
+            "RefitDB synchronous debugging eval session ended");
     }
 
     /* Otherwise let's restore client's state. */
@@ -2939,7 +2939,7 @@ int ldbRepl(lua_State *lua) {
 
         /* Execute the command. */
         if (!strcasecmp(argv[0],"h") || !strcasecmp(argv[0],"help")) {
-ldbLog(sdsnew("Redis Lua debugger help:"));
+ldbLog(sdsnew("RefitDB Lua debugger help:"));
 ldbLog(sdsnew("[h]elp               Show this help."));
 ldbLog(sdsnew("[s]tep               Run current line and stop again."));
 ldbLog(sdsnew("[n]ext               Alias for step."));
@@ -2959,8 +2959,8 @@ ldbLog(sdsnew("[b]reak -<line>      Remove breakpoint from the specified line.")
 ldbLog(sdsnew("[b]reak 0            Remove all breakpoints."));
 ldbLog(sdsnew("[t]race              Show a backtrace."));
 ldbLog(sdsnew("[e]eval <code>       Execute some Lua code (in a different callframe)."));
-ldbLog(sdsnew("[r]edis <cmd>        Execute a Redis command."));
-ldbLog(sdsnew("[m]axlen [len]       Trim logged Redis replies and Lua var dumps to len."));
+ldbLog(sdsnew("[r]edis <cmd>        Execute a RefitDB command."));
+ldbLog(sdsnew("[m]axlen [len]       Trim logged RefitDB replies and Lua var dumps to len."));
 ldbLog(sdsnew("                     Specifying zero as <len> means unlimited."));
 ldbLog(sdsnew("[a]bort              Stop the execution of the script. In sync"));
 ldbLog(sdsnew("                     mode dataset changes will be retained."));
@@ -3014,7 +3014,7 @@ ldbLog(sdsnew("                     next line of code."));
             ldbList(1,1000000);
             ldbSendLogs();
         } else {
-            ldbLog(sdsnew("<error> Unknown Redis Lua debugger command or "
+            ldbLog(sdsnew("<error> Unknown RefitDB Lua debugger command or "
                           "wrong number of arguments."));
             ldbSendLogs();
         }

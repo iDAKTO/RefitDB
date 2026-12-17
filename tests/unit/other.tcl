@@ -451,3 +451,10 @@ test {A configuration error message names RefitDB} {
     assert_match "*RefitDB will now exit*" $out
     assert_no_match "*KeyDB*" $out
 }
+
+test {refitdb-cli names RefitDB when it cannot connect} {
+    # Nothing listens on port 1: the connection is refused.
+    catch {exec src/refitdb-cli -p 1 ping} out
+    assert_match "*Could not connect to RefitDB at*" $out
+    assert_no_match "*Redis*" $out
+}
