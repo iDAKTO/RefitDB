@@ -88,7 +88,7 @@ docker run -d refitdb refitdb-server /etc/refitdb/refitdb.conf --storage-provide
 ## Distroless image
 
 `Dockerfile.distroless` builds RefitDB with the same options, but links it
-statically (musl, `KEYDB_LDFLAGS=-static`) and runs it on
+statically (musl, `REFITDB_LDFLAGS=-static`) and runs it on
 `gcr.io/distroless/static-debian13:nonroot`. The image has no shell, no
 package manager and no libraries besides RefitDB, which reduces its attack
 surface. It is not much smaller than the Alpine image: the static binaries

@@ -21,9 +21,8 @@ section and its `# KeyDB` header, the `keydb-fastsync` capability and
 context, the RocksDB `__keydb__*` keys and `KEYDB_METADATA_ID`. `refitdb.*` commands,
 the `refitdb` Lua table and `INFO refitdb` are aliases. Do not rename these
 identifiers, and do not add `keydb-*` binary or package aliases. Also kept: the
-`KEYDB_CFLAGS`, `KEYDB_CXXFLAGS` and `KEYDB_LDFLAGS` build variables (used by build
-scripts and CI), the `KEYDB_REAL_VERSION` family of macros in `src/version.h` (read
-by the packaging scripts), the `keydb_modstatsd` module and its `keydb` metrics prefix,
+`KEYDB_REAL_VERSION` family of macros in `src/version.h` (read by the packaging
+scripts), the `keydb_modstatsd` module and its `keydb` metrics prefix,
 "KeyDB Specific" comments that mark what KeyDB added to Redis, and the changelogs.
 
 ## Hard rules
@@ -133,7 +132,7 @@ Before committing:
 ```sh
 make -j$(nproc)                                   # default build
 make BUILD_TLS=yes -j$(nproc)                     # with TLS (needed for TLS tests)
-make KEYDB_CFLAGS='-Werror' KEYDB_CXXFLAGS='-Werror' -j$(nproc)   # as in CI
+make REFITDB_CFLAGS='-Werror' REFITDB_CXXFLAGS='-Werror' -j$(nproc)   # as in CI
 make distclean                                    # full clean, including deps
 ```
 
@@ -144,9 +143,9 @@ option; build in a separate worktree to keep the normal build, and run the tests
 
 ```sh
 make MALLOC=libc OPTIMIZATION=-O1 -j$(nproc) \
-    KEYDB_CFLAGS='-fsanitize=address -fno-omit-frame-pointer -g' \
-    KEYDB_CXXFLAGS='-fsanitize=address -fno-omit-frame-pointer -g' \
-    KEYDB_LDFLAGS='-fsanitize=address'
+    REFITDB_CFLAGS='-fsanitize=address -fno-omit-frame-pointer -g' \
+    REFITDB_CXXFLAGS='-fsanitize=address -fno-omit-frame-pointer -g' \
+    REFITDB_LDFLAGS='-fsanitize=address'
 ```
 
 FLASH builds (`ENABLE_FLASH=yes`): RocksDB 7.9.2 needs `-include cstdint` with GCC 13+,
@@ -319,7 +318,7 @@ pkg/docker/test-image.sh refitdb $(git rev-parse --short=8 HEAD)   # smoke tests
 - `Dockerfile`: the main image, Alpine 3.25 (GCC 15), dynamically linked, with an
   entrypoint script (`docker-entrypoint.sh`: `REFITDB_PASSWORD`, drops root with su-exec).
 - `Dockerfile.distroless`: RefitDB linked statically against musl
-  (`KEYDB_LDFLAGS=-static`) on `gcr.io/distroless/static-debian13:nonroot`. No shell,
+  (`REFITDB_LDFLAGS=-static`) on `gcr.io/distroless/static-debian13:nonroot`. No shell,
   no `REFITDB_PASSWORD`, no module loading (no `dlopen` in a static binary).
 - `Dockerfile.distroless --target distroless-compat`: the distroless image plus a
   static BusyBox shell for Kubernetes init containers and startup scripts. Its

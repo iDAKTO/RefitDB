@@ -58,7 +58,7 @@ ARG GIT_DIRTY=0
 ENV GIT_SHA1=${GIT_SHA1} GIT_DIRTY=${GIT_DIRTY}
 
 RUN set -eux; \
-        pkg/docker/build.sh KEYDB_LDFLAGS=-static; \
+        pkg/docker/build.sh REFITDB_LDFLAGS=-static; \
         # fail if a binary still needs a dynamic loader
         for f in refitdb-server refitdb-cli; do \
             if readelf -l /out/usr/local/bin/$f | grep -q INTERP; then \
