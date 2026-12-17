@@ -8,7 +8,7 @@ else
         changelog_comments=$1
 fi
 echo $changelog_comments
-build=1 #change if updated build number required. Default is 1 as convention for keydb is to update minor version
+build=1 #change if updated build number required. Default is 1 as convention for refitdb is to update minor version
 version=$(grep KEYDB_REAL_VERSION ../../src/version.h | awk '{ printf $3 }' | tr -d \")
 majorv="${version:0:1}"
 distributor=$(lsb_release --id --short)
@@ -24,12 +24,13 @@ date=$(date +%a," "%d" "%b" "%Y" "%T)
 if [ $codename == "bookworm" ]; then
     distname=+deb12u1
 fi
-pkg_name=keydb-$majorv:$version$distname
+pkg_name=refitdb-$majorv:$version$distname
 
-# create build tree
+# create build tree (the name of the repository directory may vary)
+repo=$(basename "$(cd ../.. && pwd)")
 cd ../../../
-tar -czvf keydb_$version.orig.tar.gz --force-local KeyDB
-cd KeyDB/pkg/deb/
+tar -czvf refitdb_$version.orig.tar.gz --force-local "$repo"
+cd "$repo/pkg/deb/"
 mkdir -p $pkg_name/tmp
 if [[ "$codename" == "xenial" ]] || [[ "$codename" == "stretch" ]]; then
 	cp -r debian_dh9 $pkg_name/tmp/debian
@@ -37,9 +38,9 @@ else
 	cp -r debian $pkg_name/tmp
 fi
 cp master_changelog $pkg_name/tmp/debian/changelog
-mv ../../../keydb_$version.orig.tar.gz ./$pkg_name
+mv ../../../refitdb_$version.orig.tar.gz ./$pkg_name
 cd $pkg_name/tmp
-changelog_str="keydb ($majorv:$version-$build$distname) $codename; urgency=medium\n\n  * $version $changelog_comments \n\n -- iDAKTO <contact@idakto.com>  $date +0000\n\n"
+changelog_str="refitdb ($majorv:$version-$build$distname) $codename; urgency=medium\n\n  * $version $changelog_comments \n\n -- iDAKTO <contact@idakto.com>  $date +0000\n\n"
 if [ $# -eq 0 ]; then
         sed -i "1s/^/$changelog_str\n/" debian/changelog
 elif [ $# -eq 1 ] && [ "$1" != "None" ]; then

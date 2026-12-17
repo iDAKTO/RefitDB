@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Contact: iDAKTO <contact@idakto.com>
-Upstream-Name: KeyDB
-Source: https://github.com/iDAKTO/KeyDB
+Upstream-Name: RefitDB
+Source: https://github.com/iDAKTO/RefitDB
 
 Files: *
 Copyright:
@@ -228,7 +228,7 @@ License: MIT
 License: Apache-2.0
  On Debian systems, the complete text of the Apache License 2.0 can be found
  in /usr/share/common-licenses/Apache-2.0, and in the package at
- /usr/share/doc/keydb-tools/licenses/deps/rocksdb/LICENSE.Apache.
+ /usr/share/doc/refitdb-tools/licenses/deps/rocksdb/LICENSE.Apache.
 
 License: CC0-1.0
  On Debian systems, the complete text of the CC0 1.0 Universal license can be

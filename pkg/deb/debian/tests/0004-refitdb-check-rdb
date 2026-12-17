@@ -1,0 +1,10 @@
+#!/bin/sh
+#
+# Test refitdb-check-rdb
+
+set -eu
+
+# Perform a synchronous save to ensure .rdb file eixsts
+refitdb-cli SAVE
+
+refitdb-check-rdb /var/lib/refitdb/dump.rdb

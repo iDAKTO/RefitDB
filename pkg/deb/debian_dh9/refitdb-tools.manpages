@@ -1,0 +1,4 @@
+debian/refitdb-benchmark.1
+debian/refitdb-check-aof.1
+debian/refitdb-check-rdb.1
+debian/refitdb-cli.1

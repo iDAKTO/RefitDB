@@ -1,0 +1,5 @@
+#!/bin/sh
+#
+# Smoke test refitdb-check-aof
+
+refitdb-check-aof 2>&1 | grep -qsi usage:

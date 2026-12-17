@@ -1,0 +1,2 @@
+debian/refitdb-server.service /lib/systemd/system/
+pkg/deb/conf/refitdb.conf	/etc/refitdb

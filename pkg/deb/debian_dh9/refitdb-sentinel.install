@@ -1,0 +1,2 @@
+debian/refitdb-sentinel.service /lib/systemd/system
+pkg/deb/conf/sentinel.conf	/etc/refitdb
