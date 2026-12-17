@@ -351,7 +351,7 @@ start_server {tags {"other"}} {
             set cmdline [read_proc_title [srv 0 pid]]
 
             assert_equal "TEST" [lindex $cmdline 0]
-            assert_match "*/keydb-server" [lindex $cmdline 1]
+            assert_match "*/refitdb-server" [lindex $cmdline 1]
             
             if {$::tls} {
                 set expect_port 0
@@ -383,10 +383,10 @@ start_server {tags {"other"} overrides {enable-motd yes}} {
         assert_equal {enable-motd yes} [r config get enable-motd]
     }
 
-    test {keydb-server and keydb-cli do not fetch a message of the day} {
+    test {refitdb-server and refitdb-cli do not fetch a message of the day} {
         # The MOTD was fetched from a server of the former maintainers at
         # startup. Check that no binary still refers to it.
-        foreach bin {src/keydb-server src/keydb-cli} {
+        foreach bin {src/refitdb-server src/refitdb-cli} {
             set fd [open $bin rb]
             set content [read $fd]
             close $fd

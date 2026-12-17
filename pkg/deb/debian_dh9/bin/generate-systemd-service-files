@@ -26,9 +26,11 @@ do
 		case "${BINARY}" in
 		keydb-server)
 			NAME="keydb"
+			EXEC="refitdb-server"
 			;;
 		keydb-sentinel)
 			NAME="sentinel"
+			EXEC="refitdb-sentinel"
 			;;
 		esac
 
@@ -91,7 +93,7 @@ Documentation=https://docs.keydb.dev, man:${BINARY}(1)
 
 [Service]
 Type=forking
-ExecStart=/usr/bin/${BINARY} /etc/keydb/${NAMESPACED}.conf
+ExecStart=/usr/bin/${EXEC} /etc/keydb/${NAMESPACED}.conf
 ExecStop=/bin/kill -s TERM \$MAINPID
 PIDFile=/var/run/${NAMESPACED}/${BINARY}.pid
 TimeoutStopSec=0

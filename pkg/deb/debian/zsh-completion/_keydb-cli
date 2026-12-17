@@ -1,4 +1,4 @@
-#compdef keydb-cli
+#compdef refitdb-cli
 local -a options
 options=(
   '-h[Server hostname (default: 127.0.0.1).]: :_hosts'

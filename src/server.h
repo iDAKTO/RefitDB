@@ -3615,7 +3615,7 @@ void loadSentinelConfigFromQueue(void);
 void sentinelIsRunning(void);
 void sentinelCheckConfigFile(void);
 
-/* keydb-check-rdb & aof */
+/* refitdb-check-rdb & aof */
 int redis_check_rdb(const char *rdbfilename, FILE *fp);
 int redis_check_rdb_main(int argc, const char **argv, FILE *fp);
 int redis_check_aof_main(int argc, char **argv);

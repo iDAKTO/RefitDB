@@ -6,7 +6,7 @@ if {$system_name eq {darwin}} {
     set system_supported 1
 } elseif {$system_name eq {linux}} {
     # Avoid the test on libmusl, which does not support backtrace
-    set ldd [exec ldd src/keydb-server]
+    set ldd [exec ldd src/refitdb-server]
     if {![string match {*libc.musl*} $ldd]} {
         set system_supported 1
     }

@@ -1,13 +1,13 @@
 # -*- sh -*-
 #
-# Bash completion function for the 'keydb-cli' command.
+# Bash completion function for the 'refitdb-cli' command.
 #
 # Steve
 # --
 # http://www.steve.org.uk
 #
 
-_keydb-cli()
+_refitdb-cli()
 {
     COMPREPLY=()
     cur=${COMP_WORDS[COMP_CWORD]}
@@ -27,4 +27,4 @@ _keydb-cli()
     fi
 
 }
-complete -F _keydb-cli keydb-cli
+complete -F _refitdb-cli refitdb-cli

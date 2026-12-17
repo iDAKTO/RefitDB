@@ -22,13 +22,13 @@ mkdir -p $DIR/keydb_build/keydb_rpm/var/log/keydb
 
 # move binaries to bin
 rm $DIR/keydb_build/keydb_rpm/usr/bin/*
-cp $DIR/../../src/keydb-server $DIR/keydb_build/keydb_rpm/usr/bin/
-cp $DIR/../../src/keydb-sentinel $DIR/keydb_build/keydb_rpm/usr/bin/
-cp $DIR/../../src/keydb-cli $DIR/keydb_build/keydb_rpm/usr/bin/
-cp $DIR/../../src/keydb-benchmark $DIR/keydb_build/keydb_rpm/usr/bin/
-cp $DIR/../../src/keydb-check-aof $DIR/keydb_build/keydb_rpm/usr/bin/
-cp $DIR/../../src/keydb-check-rdb $DIR/keydb_build/keydb_rpm/usr/bin/
-cp $DIR/../../src/keydb-diagnostic-tool $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-server $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-sentinel $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-cli $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-benchmark $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-check-aof $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-check-rdb $DIR/keydb_build/keydb_rpm/usr/bin/
+cp $DIR/../../src/refitdb-diagnostic-tool $DIR/keydb_build/keydb_rpm/usr/bin/
 
 # Ship the licenses of KeyDB, of the third-party code embedded in it and of
 # the dependencies linked into the binaries, as their licenses require for

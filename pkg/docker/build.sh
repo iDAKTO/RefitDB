@@ -17,10 +17,10 @@ set -- BUILD_TLS=yes ENABLE_FLASH=yes "$@"
 make distclean
 make -j"$(nproc)" "$@"
 make install "$@" PREFIX="$OUT/usr/local"
-install -m 755 src/keydb-diagnostic-tool "$OUT/usr/local/bin/"
-strip "$OUT/usr/local/bin/keydb-server" "$OUT/usr/local/bin/keydb-cli" \
-      "$OUT/usr/local/bin/keydb-benchmark" "$OUT/usr/local/bin/keydb-diagnostic-tool"
-ln -s keydb-cli "$OUT/usr/local/bin/redis-cli"
+install -m 755 src/refitdb-diagnostic-tool "$OUT/usr/local/bin/"
+strip "$OUT/usr/local/bin/refitdb-server" "$OUT/usr/local/bin/refitdb-cli" \
+      "$OUT/usr/local/bin/refitdb-benchmark" "$OUT/usr/local/bin/refitdb-diagnostic-tool"
+ln -s refitdb-cli "$OUT/usr/local/bin/redis-cli"
 
 # Configuration adapted to containers.
 mkdir -p "$OUT/etc/keydb"

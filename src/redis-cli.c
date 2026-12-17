@@ -425,14 +425,14 @@ static void cliOutputCommandHelp(struct commandHelp *help, int group) {
 static void cliOutputGenericHelp(void) {
     sds version = cliVersion();
     printf(
-        "keydb-cli %s\n"
+        "refitdb-cli %s\n"
         "To get help about Redis commands type:\n"
         "      \"help @<group>\" to get a list of commands in <group>\n"
         "      \"help <command>\" for help on <command>\n"
         "      \"help <tab>\" to get a list of possible help topics\n"
         "      \"quit\" to exit\n"
         "\n"
-        "To set keydb-cli preferences:\n"
+        "To set refitdb-cli preferences:\n"
         "      \":set hints\" enable online hints\n"
         "      \":set nohints\" disable online hints\n"
         "Set your preferences in ~/.redisclirc\n",
@@ -1598,7 +1598,7 @@ static int parseOptions(int argc, char **argv) {
 #endif
         } else if (!strcmp(argv[i],"-v") || !strcmp(argv[i], "--version")) {
             sds version = cliVersion();
-            printf("keydb-cli %s\n", version);
+            printf("refitdb-cli %s\n", version);
             sdsfree(version);
             exit(0);
         } else if (!strcmp(argv[i],"--no-motd")) {
@@ -1693,9 +1693,9 @@ static sds readArgFromStdin(void) {
 static void usage(void) {
     sds version = cliVersion();
     fprintf(stderr,
-"keydb-cli %s\n"
+"refitdb-cli %s\n"
 "\n"
-"Usage: keydb-cli [OPTIONS] [cmd [arg [arg ...]]]\n"
+"Usage: refitdb-cli [OPTIONS] [cmd [arg [arg ...]]]\n"
 "  -h <hostname>      Server hostname (default: 127.0.0.1).\n"
 "  -p <port>          Server port (default: 6379).\n"
 "  -s <socket>        Server socket (overrides hostname and port).\n"
@@ -1803,17 +1803,17 @@ static void usage(void) {
 "  Use --cluster help to list all available cluster manager commands.\n"
 "\n"
 "Examples:\n"
-"  cat /etc/passwd | keydb-cli -x set mypasswd\n"
-"  keydb-cli get mypasswd\n"
-"  keydb-cli -r 100 lpush mylist x\n"
-"  keydb-cli -r 100 -i 1 info | grep used_memory_human:\n"
-"  keydb-cli --quoted-input set '\"null-\\x00-separated\"' value\n"
-"  keydb-cli --eval myscript.lua key1 key2 , arg1 arg2 arg3\n"
-"  keydb-cli --scan --pattern '*:12345*'\n"
+"  cat /etc/passwd | refitdb-cli -x set mypasswd\n"
+"  refitdb-cli get mypasswd\n"
+"  refitdb-cli -r 100 lpush mylist x\n"
+"  refitdb-cli -r 100 -i 1 info | grep used_memory_human:\n"
+"  refitdb-cli --quoted-input set '\"null-\\x00-separated\"' value\n"
+"  refitdb-cli --eval myscript.lua key1 key2 , arg1 arg2 arg3\n"
+"  refitdb-cli --scan --pattern '*:12345*'\n"
 "\n"
 "  (Note: when using --eval the comma separates KEYS[] from ARGV[] items)\n"
 "\n"
-"When no command is given, keydb-cli starts in interactive mode.\n"
+"When no command is given, refitdb-cli starts in interactive mode.\n"
 "Type \"help\" in interactive mode for information on available commands\n"
 "and settings.\n"
 "\n");
@@ -1927,12 +1927,12 @@ void cliSetPreferences(char **argv, int argc, int interactive) {
         if (!strcasecmp(argv[1],"hints")) pref.hints = 1;
         else if (!strcasecmp(argv[1],"nohints")) pref.hints = 0;
         else {
-            printf("%sunknown keydb-cli preference '%s'\n",
+            printf("%sunknown refitdb-cli preference '%s'\n",
                 interactive ? "" : ".redisclirc: ",
                 argv[1]);
         }
     } else {
-        printf("%sunknown keydb-cli internal command '%s'\n",
+        printf("%sunknown refitdb-cli internal command '%s'\n",
             interactive ? "" : ".redisclirc: ",
             argv[0]);
     }
@@ -2004,7 +2004,7 @@ static void repl(void) {
                 repeat = strtol(argv[0], &endptr, 10);
                 if (argc > 1 && *endptr == '\0') {
                     if (errno == ERANGE || errno == EINVAL || repeat <= 0) {
-                        fputs("Invalid keydb-cli repeat command option value.\n", stdout);
+                        fputs("Invalid refitdb-cli repeat command option value.\n", stdout);
                         sdsfreesplitres(argv, argc);
                         linenoiseFree(line);
                         continue;
@@ -4139,7 +4139,7 @@ int clusterManagerFixOpenSlot(int slot) {
                     CLUSTER_MANAGER_CMD_FLAG_FIX_WITH_UNREACHABLE_MASTERS;
 
     if (cluster_manager.unreachable_masters > 0 && !force_fix) {
-        clusterManagerLogWarn("*** Fixing open slots with %d unreachable masters is dangerous: keydb-cli will assume that slots about masters that are not reachable are not covered, and will try to reassign them to the reachable nodes. This can cause data loss and is rarely what you want to do. If you really want to proceed use the --cluster-fix-with-unreachable-masters option.\n", cluster_manager.unreachable_masters);
+        clusterManagerLogWarn("*** Fixing open slots with %d unreachable masters is dangerous: refitdb-cli will assume that slots about masters that are not reachable are not covered, and will try to reassign them to the reachable nodes. This can cause data loss and is rarely what you want to do. If you really want to proceed use the --cluster-fix-with-unreachable-masters option.\n", cluster_manager.unreachable_masters);
         exit(1);
     }
 
@@ -4455,7 +4455,7 @@ int clusterManagerFixOpenSlot(int slot) {
         } else {
 unhandled_case:
             success = 0;
-            clusterManagerLogErr("[ERR] Sorry, keydb-cli can't fix this slot "
+            clusterManagerLogErr("[ERR] Sorry, refitdb-cli can't fix this slot "
                                  "yet (work in progress). Slot is set as "
                                  "migrating in %s, as importing in %s, "
                                  "owner is %s:%d\n", migrating_str,
@@ -4677,7 +4677,7 @@ static void clusterManagerPrintNotClusterNodeError(clusterManagerNode *node,
     clusterManagerLogErr("[ERR] Node %s:%d %s\n", node->ip, node->port, msg);
 }
 
-/* Execute keydb-cli in Cluster Manager mode */
+/* Execute refitdb-cli in Cluster Manager mode */
 static void clusterManagerMode(clusterManagerCommandProc *proc) {
     int argc = config.cluster_manager_command.argc;
     char **argv = config.cluster_manager_command.argv;

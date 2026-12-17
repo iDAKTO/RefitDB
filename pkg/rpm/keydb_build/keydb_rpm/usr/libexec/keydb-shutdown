@@ -3,7 +3,7 @@
 # Wrapper to close properly keydb and sentinel
 test x"$KEYDB_DEBUG" != x && set -x
 
-KEYDB_CLI=/usr/bin/keydb-cli
+KEYDB_CLI=/usr/bin/refitdb-cli
 
 # Retrieve service name
 SERVICE_NAME="$1"

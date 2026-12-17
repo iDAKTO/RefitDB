@@ -13,7 +13,7 @@
 
 
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-DAEMON=/usr/bin/keydb-server
+DAEMON=/usr/bin/refitdb-server
 DAEMON_ARGS=/etc/keydb/keydb.conf
 NAME=keydb-server
 DESC=keydb-server

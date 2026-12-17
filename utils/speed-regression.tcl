@@ -20,15 +20,15 @@ proc run-tests branches {
         exec -ignorestderr make 2> /dev/null
 
         if {$branch_id == 0} {
-            puts "  copy keydb-benchmark from unstable to /tmp..."
-            exec -ignorestderr cp ./keydb-benchmark /tmp
+            puts "  copy refitdb-benchmark from unstable to /tmp..."
+            exec -ignorestderr cp ./refitdb-benchmark /tmp
             incr branch_id
             continue
         }
 
         # Start the Redis server
-        puts "  starting the server... [exec ./keydb-server -v]"
-        set pids [exec echo "port $::port\nloglevel warning\n" | ./keydb-server - > /dev/null 2> /dev/null &]
+        puts "  starting the server... [exec ./refitdb-server -v]"
+        set pids [exec echo "port $::port\nloglevel warning\n" | ./refitdb-server - > /dev/null 2> /dev/null &]
         puts "  pids: $pids"
         after 1000
         puts "  running the benchmark"
@@ -38,7 +38,7 @@ proc run-tests branches {
         puts "  redis INFO shows version: [lindex [split $i] 0]"
         $r close
 
-        set output [exec /tmp/keydb-benchmark -n $::requests -t $::tests -d $::datasize --csv -p $::port]
+        set output [exec /tmp/refitdb-benchmark -n $::requests -t $::tests -d $::datasize --csv -p $::port]
         lappend runs $b $output
         puts "  killing server..."
         catch {exec kill -9 [lindex $pids 0]}
@@ -83,7 +83,7 @@ proc combine-results {results} {
 }
 
 proc main {} {
-    # Note: the first branch is only used in order to get the keydb-benchmark
+    # Note: the first branch is only used in order to get the refitdb-benchmark
     # executable. Tests are performed starting from the second branch.
     set branches {
         slowset 2.2.0 2.4.0 unstable slowset

@@ -745,7 +745,7 @@ for {set j 0} {$j < [llength $argv]} {incr j} {
 }
 
 # Check if we compiled with flash
-set status [catch {exec src/keydb-server --is-flash-enabled}]
+set status [catch {exec src/refitdb-server --is-flash-enabled}]
 if {$status == 0} {
     puts "KeyDB was built with FLASH, including FLASH tests"
     set ::flash_enabled 1

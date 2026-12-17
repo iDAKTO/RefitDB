@@ -5,6 +5,6 @@
 set -eu
 
 # Perform a synchronous save to ensure .rdb file eixsts
-keydb-cli SAVE
+refitdb-cli SAVE
 
-keydb-check-rdb /var/lib/keydb/dump.rdb
+refitdb-check-rdb /var/lib/keydb/dump.rdb

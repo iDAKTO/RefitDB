@@ -61,9 +61,9 @@ COPY --from=build /out/ /
 RUN set -eux; \
         mkdir /data /flash; \
         chown keydb:keydb /data /flash; \
-        keydb-server --version
+        refitdb-server --version
 VOLUME /data
 WORKDIR /data
 ENTRYPOINT ["tini", "--", "docker-entrypoint.sh"]
 EXPOSE 6379
-CMD ["keydb-server", "/etc/keydb/keydb.conf"]
+CMD ["refitdb-server", "/etc/keydb/keydb.conf"]

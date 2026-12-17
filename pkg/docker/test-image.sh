@@ -36,7 +36,7 @@ BUSYBOX_APPLETS="[ [[ ash awk base64 basename cat chmod cp cut date df dirname
     stat tail tee test timeout touch tr true uniq wc xargs"
 
 # Kind of image, from its files: the Alpine image has an entrypoint script,
-# the distroless images run keydb-server directly and only distroless-compat
+# the distroless images run refitdb-server directly and only distroless-compat
 # has BusyBox.
 c=$(docker create --name "$PREFIX-files" "$IMAGE")
 files=$(docker export "$c" | tar -t)
@@ -44,7 +44,7 @@ docker rm "$c" > /dev/null
 has_file() { echo "$files" | grep -qx "$1"; }
 if has_file usr/local/bin/docker-entrypoint.sh; then
     KIND=alpine
-    SERVER="keydb-server"
+    SERVER="refitdb-server"
 elif has_file usr/bin/busybox; then
     KIND=distroless-compat
     SERVER=""
@@ -54,13 +54,13 @@ else
 fi
 echo "# $IMAGE: $KIND image"
 
-# Wait until the server in container $1 answers PING (extra keydb-cli
+# Wait until the server in container $1 answers PING (extra refitdb-cli
 # arguments may follow).
 wait_ready() {
     c=$1; shift
     i=0
     while [ $i -lt 50 ]; do
-        if [ "$(docker exec "$c" keydb-cli "$@" ping 2> /dev/null)" = "PONG" ]; then
+        if [ "$(docker exec "$c" refitdb-cli "$@" ping 2> /dev/null)" = "PONG" ]; then
             return 0
         fi
         i=$((i + 1))
@@ -72,11 +72,11 @@ wait_ready() {
 
 cli() {
     c=$1; shift
-    docker exec "$c" keydb-cli "$@"
+    docker exec "$c" refitdb-cli "$@"
 }
 
 # Version and embedded git revision.
-version=$(docker run --rm --entrypoint keydb-server "$IMAGE" --version)
+version=$(docker run --rm --entrypoint refitdb-server "$IMAGE" --version)
 echo "# $version"
 if [ -n "$EXPECTED_SHA1" ]; then
     case "$version" in
@@ -133,7 +133,7 @@ if wait_ready "$c"; then pass "server answers PING"; else fail "server answers P
 [ "$(cli "$c" config get protected-mode | tail -n 1)" = "no" ] \
     && pass "protected mode is off" || fail "protected mode is off"
 
-user=$(docker top "$c" -o pid,user,args | awk '$3 ~ /keydb-server$/ { print $2; exit }')
+user=$(docker top "$c" -o pid,user,args | awk '$3 ~ /refitdb-server$/ { print $2; exit }')
 [ -n "$user" ] && [ "$user" != "root" ] && [ "$user" != "0" ] \
     && pass "server runs as a non-root user ($user)" || fail "server runs as a non-root user ($user)"
 

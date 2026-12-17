@@ -16,8 +16,8 @@ start_server {tags {"benchmark network"}} {
             set cmd [redisbenchmark $master_host $master_port "-c 5 -n 10 -e -t set,get"]
             if {[catch { exec {*}$cmd } error]} {
                 set first_line [lindex [split $error "\n"] 0]
-                puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                fail "keydb-benchmark non zero code. first line: $first_line"
+                puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                fail "refitdb-benchmark non zero code. first line: $first_line"
             }
             assert_match  {*calls=10,*} [cmdstat set]
             assert_match  {*calls=10,*} [cmdstat get]
@@ -30,8 +30,8 @@ start_server {tags {"benchmark network"}} {
             set cmd [redisbenchmark $master_host $master_port "-c 10 -n 100 -e"]
             if {[catch { exec {*}$cmd } error]} {
                 set first_line [lindex [split $error "\n"] 0]
-                puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                fail "keydb-benchmark non zero code. first line: $first_line"
+                puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                fail "refitdb-benchmark non zero code. first line: $first_line"
             }
             # ping total calls are 2*issued commands per test due to PING_INLINE and PING_MBULK
             assert_match  {*calls=200,*} [cmdstat ping]
@@ -60,8 +60,8 @@ start_server {tags {"benchmark network"}} {
             set cmd [redisbenchmark $master_host $master_port "--threads 10 -c 5 -n 10 -e -t set,get"]
             if {[catch { exec {*}$cmd } error]} {
                 set first_line [lindex [split $error "\n"] 0]
-                puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                fail "keydb-benchmark non zero code. first line: $first_line"
+                puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                fail "refitdb-benchmark non zero code. first line: $first_line"
             }
             assert_match  {*calls=10,*} [cmdstat set]
             assert_match  {*calls=10,*} [cmdstat get]
@@ -78,8 +78,8 @@ start_server {tags {"benchmark network"}} {
             set cmd [redisbenchmark $master_host $master_port "-P 5 -c 10 -n 10010 -e -t set,get"]
             if {[catch { exec {*}$cmd } error]} {
                 set first_line [lindex [split $error "\n"] 0]
-                puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                fail "keydb-benchmark non zero code. first line: $first_line"
+                puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                fail "refitdb-benchmark non zero code. first line: $first_line"
             }
             assert_match  {*calls=10010,*} [cmdstat set]
             assert_match  {*calls=10010,*} [cmdstat get]
@@ -96,8 +96,8 @@ start_server {tags {"benchmark network"}} {
             set cmd [redisbenchmark $master_host $master_port "-c 5 -n 150 -e INCRBYFLOAT mykey 10.0"]
             if {[catch { exec {*}$cmd } error]} {
                 set first_line [lindex [split $error "\n"] 0]
-                puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                fail "keydb-benchmark non zero code. first line: $first_line"
+                puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                fail "refitdb-benchmark non zero code. first line: $first_line"
             }
             assert_match  {*calls=150,*} [cmdstat incrbyfloat]
             # assert one of the non benchmarked commands is not present
@@ -113,8 +113,8 @@ start_server {tags {"benchmark network"}} {
             set cmd [redisbenchmark $master_host $master_port "-r 50 -t set -n 1000"]
             if {[catch { exec {*}$cmd } error]} {
                 set first_line [lindex [split $error "\n"] 0]
-                puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                fail "keydb-benchmark non zero code. first line: $first_line"
+                puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                fail "refitdb-benchmark non zero code. first line: $first_line"
             }
             assert_match  {*calls=1000,*} [cmdstat set]
             # assert one of the non benchmarked commands is not present
@@ -132,8 +132,8 @@ start_server {tags {"benchmark network"}} {
                 set cmd [redisbenchmark $master_host $master_port "-r 50 -t set -n 1000 --tls-ciphers \"DEFAULT:-AES128-SHA256\""]
                 if {[catch { exec {*}$cmd } error]} {
                     set first_line [lindex [split $error "\n"] 0]
-                    puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                    fail "keydb-benchmark non zero code. first line: $first_line"
+                    puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                    fail "refitdb-benchmark non zero code. first line: $first_line"
                 }
                 assert_match  {*calls=1000,*} [cmdstat set]
                 # assert one of the non benchmarked commands is not present
@@ -153,8 +153,8 @@ start_server {tags {"benchmark network"}} {
                             puts "Skipping test, TLSv1.3 not supported."
                         }
                     } else {
-                        puts [colorstr red "keydb-benchmark non zero code. first line: $first_line"]
-                        fail "keydb-benchmark non zero code. first line: $first_line"
+                        puts [colorstr red "refitdb-benchmark non zero code. first line: $first_line"]
+                        fail "refitdb-benchmark non zero code. first line: $first_line"
                     }
                 }
                 if {$ciphersuites_supported} {

@@ -13,7 +13,7 @@
 
 
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-DAEMON=/usr/bin/keydb-sentinel
+DAEMON=/usr/bin/refitdb-sentinel
 DAEMON_ARGS=/etc/keydb/sentinel.conf
 NAME=keydb-sentinel
 DESC=keydb-sentinel

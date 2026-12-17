@@ -4,5 +4,5 @@
 
 set -eu
 
-keydb-cli INFO
-keydb-cli LOLWUT
+refitdb-cli INFO
+refitdb-cli LOLWUT

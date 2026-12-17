@@ -767,7 +767,7 @@ invalid:
 
 usage:
     printf(
-"Usage: keydb-benchmark [-h <host>] [-p <port>] [-c <clients>] [-n <requests>] [-k <boolean>]\n\n"
+"Usage: refitdb-benchmark [-h <host>] [-p <port>] [-c <clients>] [-n <requests>] [-k <boolean>]\n\n"
 " -h, --host <hostname>       Server hostname (default 127.0.0.1)\n"
 " -p, --port <port>           Server port (default 6379)\n"
 " -c <clients>                Number of parallel connections (default 50)\n"
