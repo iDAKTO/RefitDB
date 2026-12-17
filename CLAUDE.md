@@ -428,8 +428,8 @@ Update this list when one is fixed or found.
 - `unit/violations` is not in `::all_tests`: it checks 2-4 GB values and needs about
   10 GB of memory. Run it by hand (`./runtest --single unit/violations`) after a
   change to length handling.
-- The source and the README still link to `docs.keydb.dev`, run by the previous
-  maintainers (README, LATENCY DOCTOR), for lack of RefitDB documentation.
+- The README still links to `docs.keydb.dev`, run by the previous maintainers, for
+  lack of RefitDB documentation.
 - Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
   (5c4246b554d9), so a client cannot grow memory with subscriptions past `maxmemory`.
   Valkey 7.2 does not, and with it a Sentinel cannot subscribe to the hello channel

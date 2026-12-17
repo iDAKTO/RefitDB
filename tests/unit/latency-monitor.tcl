@@ -47,6 +47,15 @@ start_server {tags {"latency-monitor"}} {
         assert {[string length [r latency doctor]] > 0}
     }
 
+    test {LATENCY DOCTOR does not link to the former KeyDB documentation} {
+        r config set latency-monitor-threshold 200
+        r latency reset
+        r debug sleep 0.3
+        set report [r latency doctor]
+        assert_match "*Check your Slow Log*" $report
+        assert_equal -1 [string first {docs.keydb.dev} $report]
+    }
+
     test {LATENCY RESET is able to reset events} {
         assert {[r latency reset] > 0}
         assert {[r latency latest] eq {}}
