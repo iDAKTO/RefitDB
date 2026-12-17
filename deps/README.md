@@ -19,7 +19,7 @@ the notices of the third-party code embedded in `src/` and `deps/lua/src`.
 | Dependency        | License                                      | License files                          | Used by |
 |-------------------|----------------------------------------------|----------------------------------------|---------|
 | concurrentqueue   | Simplified BSD or Boost 1.0 (semaphore: zlib) | `concurrentqueue/LICENSE.md`           | refitdb-server (headers only) |
-| cpp-statsd-client | MIT                                          | `cpp-statsd-client/LICENSE.md`         | the `keydb_modstatsd` module, not shipped |
+| cpp-statsd-client | MIT                                          | `cpp-statsd-client/LICENSE.md`         | the `refitdb_modstatsd` module, not shipped |
 | hdr_histogram     | CC0 1.0 or BSD-2-Clause                      | `hdr_histogram/LICENSE.txt`, `hdr_histogram/COPYING.txt` | refitdb-benchmark |
 | hiredis           | BSD-3-Clause                                 | `hiredis/COPYING`                      | all binaries |
 | jemalloc          | BSD-2-Clause                                 | `jemalloc/COPYING`                     | all binaries |

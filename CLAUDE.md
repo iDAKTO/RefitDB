@@ -20,7 +20,7 @@ section and its `# KeyDB` header, the `keydb-fastsync` capability and
 `enable-keydb-fastsync` option, the `keydb-subexpire-*` RDB fields, the TLS session id
 context, the RocksDB `__keydb__*` keys and `KEYDB_METADATA_ID`. `refitdb.*` commands,
 the `refitdb` Lua table and `INFO refitdb` are aliases. Do not rename these
-identifiers, and do not add `keydb-*` binary or package aliases. Also kept: the `keydb_modstatsd` module and its `keydb` metrics prefix,
+identifiers, and do not add `keydb-*` binary or package aliases. Also kept: the
 "KeyDB Specific" comments that mark what KeyDB added to Redis, and the changelogs.
 
 ## Hard rules

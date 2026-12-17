@@ -13,10 +13,10 @@ endif
 
 .SUFFIXES: .c .so .xo .o
 
-all: helloworld.so hellotype.so helloblock.so hellocluster.so hellotimer.so hellodict.so hellohook.so helloacl.so build-keydb_modstatsd
+all: helloworld.so hellotype.so helloblock.so hellocluster.so hellotimer.so hellodict.so hellohook.so helloacl.so build-refitdb_modstatsd
 
-build-keydb_modstatsd:
-	$(MAKE) -C keydb_modstatsd
+build-refitdb_modstatsd:
+	$(MAKE) -C refitdb_modstatsd
 
 .c.xo:
 	$(CC) -I. $(CFLAGS) $(SHOBJ_CFLAGS) -fPIC -c $< -o $@
@@ -63,4 +63,4 @@ helloacl.so: helloacl.xo
 
 clean:
 	rm -rf *.xo *.so
-	$(MAKE) -C keydb_modstatsd clean
+	$(MAKE) -C refitdb_modstatsd clean

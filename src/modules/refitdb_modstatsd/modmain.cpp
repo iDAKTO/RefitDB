@@ -30,7 +30,7 @@ public:
                         const uint64_t batchsize,
                         const uint64_t sendInterval) {
         m_stats = new StatsdClient(host, port, prefix, batchsize, sendInterval);
-        m_stats_noprefix = new StatsdClient(host, port, "keydb", batchsize, sendInterval);
+        m_stats_noprefix = new StatsdClient(host, port, "refitdb", batchsize, sendInterval);
     }
 
     ~StatsdClientWrapper() {
@@ -71,7 +71,7 @@ static time_t c_infoUpdateSeconds = 10;
 static const int EXPECTED_NUMBER_OF_REPLICAS = 2;
 
 StatsdClientWrapper *g_stats = nullptr;
-std::string m_strPrefix { "keydb" };
+std::string m_strPrefix { "refitdb" };
 
 const std::regex g_replica_or_db_info_regex { "^(slave|db)(\\d+)" };
 const char *g_string_counter_separator = "__";
