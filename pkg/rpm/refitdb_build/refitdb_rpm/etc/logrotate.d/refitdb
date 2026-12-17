@@ -1,4 +1,4 @@
-/var/log/keydb/*.log {
+/var/log/refitdb/*.log {
     weekly
     rotate 10
     copytruncate

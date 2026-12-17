@@ -4,7 +4,7 @@ After making the binaries you can run the following script
 
 Usage: 
 ```
-$ cd KeyDB/pkg/rpm
+$ cd RefitDB/pkg/rpm
 $ sudo ./generate-rpms.sh
 ```
 

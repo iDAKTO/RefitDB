@@ -1,18 +1,18 @@
 [Unit]
 Description=Advanced key-value store
 After=network.target
-Documentation=https://docs.keydb.dev, man:keydb-server(1)
+Documentation=man:refitdb-server(1)
 
 [Service]
 Type=forking
-ExecStart=/usr/bin/refitdb-server /etc/keydb/keydb.conf
+ExecStart=/usr/bin/refitdb-server /etc/refitdb/refitdb.conf
 ExecStop=/bin/kill -s TERM $MAINPID
-PIDFile=/var/run/keydb/keydb-server.pid
+PIDFile=/var/run/refitdb/refitdb-server.pid
 TimeoutStopSec=0
 Restart=always
-User=keydb
-Group=keydb
-RuntimeDirectory=keydb
+User=refitdb
+Group=refitdb
+RuntimeDirectory=refitdb
 RuntimeDirectoryMode=2755
 
 UMask=007
@@ -21,20 +21,20 @@ LimitNOFILE=65535
 PrivateDevices=yes
 ProtectHome=yes
 ReadOnlyDirectories=/
-ReadWriteDirectories=-/var/lib/keydb
-ReadWriteDirectories=-/var/log/keydb
-ReadWriteDirectories=-/var/run/keydb
+ReadWriteDirectories=-/var/lib/refitdb
+ReadWriteDirectories=-/var/log/refitdb
+ReadWriteDirectories=-/var/run/refitdb
 
 NoNewPrivileges=true
 CapabilityBoundingSet=CAP_SETGID CAP_SETUID CAP_SYS_RESOURCE
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
-# keydb-server can write to its own config file when in cluster mode so we
+# refitdb-server can write to its own config file when in cluster mode so we
 # permit writing there by default. If you are not using this feature, it is
 # recommended that you replace the following lines with "ProtectSystem=full".
 ProtectSystem=true
-ReadWriteDirectories=-/etc/keydb
+ReadWriteDirectories=-/etc/refitdb
 
 [Install]
 WantedBy=multi-user.target
-Alias=keydb.service
+Alias=refitdb.service

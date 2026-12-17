@@ -1,11 +1,11 @@
-Name        : keydb
+Name        : refitdb
 Version     : 6.0.5
 Release     : 1%{?dist}
 Group       : Unspecified
 License     : BSD
 Packager    : iDAKTO
 
-URL         : https://github.com/iDAKTO/KeyDB
+URL         : https://github.com/iDAKTO/RefitDB
 Summary     : A persistent key-value database
 
 Requires:          /bin/awk
@@ -23,44 +23,44 @@ Requires(postun):  initscripts
 
 #preinstall scriptlet (using /bin/sh):
 %pre
-getent group keydb &> /dev/null || \
-groupadd -r keydb &> /dev/null
-getent passwd keydb &> /dev/null || \
-useradd -r -g keydb -d /var/lib/keydb -s /sbin/nologin \
--c 'KeyDB Database Server' keydb &> /dev/null
+getent group refitdb &> /dev/null || \
+groupadd -r refitdb &> /dev/null
+getent passwd refitdb &> /dev/null || \
+useradd -r -g refitdb -d /var/lib/refitdb -s /sbin/nologin \
+-c 'RefitDB Database Server' refitdb &> /dev/null
 exit 0
 
 #postinstall scriptlet (using /bin/sh):
 %post
 if [ $1 -eq 1 ] ; then 
         # Initial installation 
-        systemctl preset keydb.service >/dev/null 2>&1 || : 
+        systemctl preset refitdb.service >/dev/null 2>&1 || : 
 fi 
 
 
 if [ $1 -eq 1 ] ; then 
         # Initial installation 
-        systemctl preset keydb-sentinel.service >/dev/null 2>&1 || : 
+        systemctl preset refitdb-sentinel.service >/dev/null 2>&1 || : 
 fi
 
-chown -R keydb:keydb /etc/keydb
-chown -R keydb:keydb /var/log/keydb
-chown -R keydb:keydb /var/lib/keydb
-chown -R keydb:keydb /usr/libexec/keydb-shutdown
+chown -R refitdb:refitdb /etc/refitdb
+chown -R refitdb:refitdb /var/log/refitdb
+chown -R refitdb:refitdb /var/lib/refitdb
+chown -R refitdb:refitdb /usr/libexec/refitdb-shutdown
 
 #preuninstall scriptlet (using /bin/sh):
 %preun
 if [ $1 -eq 0 ] ; then 
         # Package removal, not upgrade 
-        systemctl --no-reload disable keydb.service > /dev/null 2>&1 || : 
-        systemctl stop keydb.service > /dev/null 2>&1 || : 
+        systemctl --no-reload disable refitdb.service > /dev/null 2>&1 || : 
+        systemctl stop refitdb.service > /dev/null 2>&1 || : 
 fi 
 
 
 if [ $1 -eq 0 ] ; then 
         # Package removal, not upgrade 
-        systemctl --no-reload disable keydb-sentinel.service > /dev/null 2>&1 || : 
-        systemctl stop keydb-sentinel.service > /dev/null 2>&1 || : 
+        systemctl --no-reload disable refitdb-sentinel.service > /dev/null 2>&1 || : 
+        systemctl stop refitdb-sentinel.service > /dev/null 2>&1 || : 
 fi
 
 #postuninstall scriptlet (using /bin/sh):
@@ -68,19 +68,19 @@ fi
 systemctl daemon-reload >/dev/null 2>&1 || : 
 if [ $1 -ge 1 ] ; then 
         # Package upgrade, not uninstall 
-        systemctl try-restart keydb.service >/dev/null 2>&1 || : 
+        systemctl try-restart refitdb.service >/dev/null 2>&1 || : 
 fi 
 
 
 systemctl daemon-reload >/dev/null 2>&1 || : 
 if [ $1 -ge 1 ] ; then 
         # Package upgrade, not uninstall 
-        systemctl try-restart keydb-sentinel.service >/dev/null 2>&1 || : 
+        systemctl try-restart refitdb-sentinel.service >/dev/null 2>&1 || : 
 fi
 
 
 %Description
-KeyDB is an advanced key-value store. It is often referred to as a data
+RefitDB is an advanced key-value store. It is often referred to as a data
 structure server since keys can contain strings, hashes, lists, sets and
 sorted sets.
 
@@ -89,24 +89,24 @@ incrementing the value in a hash; pushing to a list; computing set
 intersection, union and difference; or getting the member with highest
 ranking in a sorted set.
 
-In order to achieve its outstanding performance, KeyDB works with an
+In order to achieve its outstanding performance, RefitDB works with an
 in-memory dataset. Depending on your use case, you can persist it either
 by dumping the dataset to disk every once in a while, or by appending
 each command to a log.
 
-KeyDB also supports typical master-replica setups, active replica setups
+RefitDB also supports typical master-replica setups, active replica setups
 and multi master setups.
 
 Other features include Transactions, Pub/Sub, Lua scripting, Keys with a
-limited time-to-live, and configuration settings to make KeyDB behave like
+limited time-to-live, and configuration settings to make RefitDB behave like
 a cache.
 
-You can use KeyDB from most programming languages also.
+You can use RefitDB from most programming languages also.
 
 %files
-/etc/logrotate.d/keydb
-/etc/systemd/system/keydb.service.d/limit.conf
-/etc/systemd/system/keydb-sentinel.service.d/limit.conf
+/etc/logrotate.d/refitdb
+/etc/systemd/system/refitdb.service.d/limit.conf
+/etc/systemd/system/refitdb-sentinel.service.d/limit.conf
 /usr/bin/*
 /usr/lib/systemd/system/*
 /usr/libexec/*
@@ -116,4 +116,4 @@ You can use KeyDB from most programming languages also.
 /var/lib/*
 /var/log/*
 /usr/lib64/redis/modules
-%config(noreplace) /etc/keydb/*
+%config(noreplace) /etc/refitdb/*
