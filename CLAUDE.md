@@ -341,8 +341,8 @@ pkg/docker/test-image.sh refitdb $(git rev-parse --short=8 HEAD)   # smoke tests
   builds can run out of memory.
 - Build quirks already handled, do not undo them: RocksDB 7.9.2 needs
   `-include cstdint` with GCC 13+ (`deps/Makefile`); static links need `librocksdb.a`
-  before its libraries, `-lgcc_eh` before libunwind, and KeyDB's `zcalloc` renamed to
-  `keydb_zcalloc` (macro in `zmalloc.h`) because zlib has its own `zcalloc`.
+  before its libraries, `-lgcc_eh` before libunwind, and the server's `zcalloc` renamed to
+  `refitdb_zcalloc` (macro in `zmalloc.h`) because zlib has its own `zcalloc`.
 
 ## Known issues
 

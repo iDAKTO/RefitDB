@@ -1,6 +1,6 @@
 #include "server.h"
 
-namespace keydbutils
+namespace refitdbutils
 {
     template<>
     size_t hash(const sdsview& t)

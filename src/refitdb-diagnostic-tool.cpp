@@ -1,4 +1,4 @@
-/* KeyDB diagnostic utility.
+/* RefitDB diagnostic utility.
  *
  * Copyright (c) 2009-2021, Salvatore Sanfilippo <antirez at gmail dot com>
  * Copyright (c) 2021, EQ Alpha Technology Ltd. <john at eqalpha dot com>
