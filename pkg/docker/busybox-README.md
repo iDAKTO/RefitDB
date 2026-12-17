@@ -1,9 +1,9 @@
 # BusyBox in the distroless-compat image
 
-The `distroless-compat` KeyDB image contains BusyBox (`/usr/bin/busybox` and
+The `distroless-compat` RefitDB image contains BusyBox (`/usr/bin/busybox` and
 one symbolic link per applet in `/usr/bin`, also reached through `/bin`), a
 minimal shell and set of utilities for init containers and startup scripts.
-BusyBox is a separate program from KeyDB, distributed under the GNU General
+BusyBox is a separate program from RefitDB, distributed under the GNU General
 Public License version 2 (`LICENSE`).
 
 As the GPL requires, this directory holds the complete corresponding source
@@ -15,7 +15,7 @@ of the binary:
 - `busybox-<version>.config`: the resulting full `.config`;
 - `build-busybox.sh`: the script that applies the configuration, builds a
   static binary (against musl, whose license is in
-  `/usr/share/doc/keydb/system/musl/`) and installs the applet links.
+  `/usr/share/doc/refitdb/system/musl/`) and installs the applet links.
 
 To rebuild the same binary on Alpine Linux, with `gcc`, `linux-headers`,
 `make` and `musl-dev` installed:

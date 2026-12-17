@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 #
-# KeyDB Docker image on Alpine Linux, built from the local sources.
+# RefitDB Docker image on Alpine Linux, built from the local sources.
 # Run from the root of the repository:
 #
-#   docker build -f pkg/docker/Dockerfile -t keydb .
+#   docker build -f pkg/docker/Dockerfile -t refitdb .
 #
 # Dockerfile.distroless builds a variant with no shell. See
 # pkg/docker/README.md for the build arguments and the differences between
@@ -42,7 +42,7 @@ RUN pkg/docker/build.sh
 
 FROM alpine:${ALPINE_VERSION}
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
-RUN addgroup -S -g 1000 keydb && adduser -S -G keydb -u 999 keydb
+RUN addgroup -S -g 1000 refitdb && adduser -S -G refitdb -u 999 refitdb
 RUN apk add --no-cache \
         libbz2 \
         libcrypto3 \
@@ -60,10 +60,10 @@ RUN apk add --no-cache \
 COPY --from=build /out/ /
 RUN set -eux; \
         mkdir /data /flash; \
-        chown keydb:keydb /data /flash; \
+        chown refitdb:refitdb /data /flash; \
         refitdb-server --version
 VOLUME /data
 WORKDIR /data
 ENTRYPOINT ["tini", "--", "docker-entrypoint.sh"]
 EXPOSE 6379
-CMD ["refitdb-server", "/etc/keydb/keydb.conf"]
+CMD ["refitdb-server", "/etc/refitdb/refitdb.conf"]

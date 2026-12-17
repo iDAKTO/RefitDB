@@ -1,16 +1,16 @@
 # syntax=docker/dockerfile:1
 #
-# Distroless KeyDB Docker image: KeyDB linked statically against musl, on a
+# Distroless RefitDB Docker image: RefitDB linked statically against musl, on a
 # base image with no shell and no package manager. Built from the local
 # sources; run from the root of the repository:
 #
-#   docker build -f pkg/docker/Dockerfile.distroless -t keydb:distroless .
+#   docker build -f pkg/docker/Dockerfile.distroless -t refitdb:distroless .
 #
 # The distroless-compat target adds a minimal static BusyBox shell, for
 # Kubernetes init containers and startup scripts:
 #
 #   docker build -f pkg/docker/Dockerfile.distroless --target distroless-compat \
-#       -t keydb:distroless-compat .
+#       -t refitdb:distroless-compat .
 #
 # See pkg/docker/README.md for the build arguments and the differences with
 # the Alpine image (pkg/docker/Dockerfile).
@@ -68,12 +68,12 @@ RUN set -eux; \
         # file tree of the distroless image, built here to keep the symlinks
         mkdir -p /rootfs/usr/local/bin /rootfs/usr/share/doc /rootfs-data/data /rootfs-data/flash; \
         cd /out/usr/local/bin; \
-        cp -a refitdb-server refitdb-sentinel refitdb-check-rdb refitdb-check-aof refitdb-cli redis-cli \
+        cp -a refitdb-server refitdb-sentinel refitdb-check-rdb refitdb-check-aof refitdb-cli \
             /rootfs/usr/local/bin/; \
         cp -a /out/etc /rootfs/; \
-        cp -a /out/usr/share/doc/keydb /rootfs/usr/share/doc/; \
+        cp -a /out/usr/share/doc/refitdb /rootfs/usr/share/doc/; \
         # the system libraries are linked in too: ship their licenses
-        cp -a /src/pkg/docker/licenses /rootfs/usr/share/doc/keydb/system
+        cp -a /src/pkg/docker/licenses /rootfs/usr/share/doc/refitdb/system
 
 # Static BusyBox with only the applets of busybox.config (no networking
 # applet), for the distroless-compat target. BusyBox is GPL-2.0: the image
@@ -90,14 +90,14 @@ RUN set -eux; \
         echo "${BUSYBOX_SHA256}  $src.tar.bz2" | sha256sum -c -; \
         tar -xjf "$src.tar.bz2"; \
         ./build-busybox.sh "$src" busybox.config /rootfs; \
-        doc=/rootfs/usr/share/doc/keydb/busybox; \
+        doc=/rootfs/usr/share/doc/refitdb/busybox; \
         mkdir -p "$doc"; \
         cp "$src/LICENSE" "$src.tar.bz2" busybox.config build-busybox.sh "$doc/"; \
         cp "$src/.config" "$doc/$src.config"; \
         cp busybox-README.md "$doc/README.md"
 
 # The image cannot load modules (no dlopen in a static binary) and does not
-# handle KEYDB_PASSWORD (no entrypoint script).
+# handle REFITDB_PASSWORD (no entrypoint script).
 FROM ${DISTROLESS_IMAGE} AS distroless
 COPY --from=build /rootfs/ /
 COPY --from=build --chown=nonroot:nonroot /rootfs-data/ /
@@ -106,7 +106,7 @@ VOLUME /data
 WORKDIR /data
 EXPOSE 6379
 ENTRYPOINT ["refitdb-server"]
-CMD ["/etc/keydb/keydb.conf"]
+CMD ["/etc/refitdb/refitdb.conf"]
 
 # Same image with a minimal shell in /usr/bin, also reached through /bin
 # (sh, coreutils-like applets, sed, awk, grep, timeout...), for init
