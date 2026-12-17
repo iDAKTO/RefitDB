@@ -5,7 +5,7 @@ case "$1" in
         then
             echo "$PIDFILE exists, process is already running or crashed"
         else
-            echo "Starting Redis server..."
+            echo "Starting RefitDB server..."
             $EXEC $CONF
         fi
         ;;
@@ -16,22 +16,22 @@ case "$1" in
         else
             PID=$(cat $PIDFILE)
             echo "Stopping ..."
-            $CLIEXEC -p $REDISPORT shutdown
+            $CLIEXEC -p $REFITDBPORT shutdown
             while [ -x /proc/${PID} ]
             do
-                echo "Waiting for Redis to shutdown ..."
+                echo "Waiting for RefitDB to shutdown ..."
                 sleep 1
             done
-            echo "Redis stopped"
+            echo "RefitDB stopped"
         fi
         ;;
     status)
         PID=$(cat $PIDFILE)
         if [ ! -x /proc/${PID} ]
         then
-            echo 'Redis is not running'
+            echo 'RefitDB is not running'
         else
-            echo "Redis is running ($PID)"
+            echo "RefitDB is running ($PID)"
         fi
         ;;
     restart)
