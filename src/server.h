@@ -2269,7 +2269,7 @@ struct redisServerConst {
 
     unsigned char uuid[UUID_BINARY_LEN];         /* This server's UUID - populated on boot */
 
-    int enable_motd;            /* Flag to retrieve the Message of today using CURL request*/
+    int enable_motd;            /* Unused: the message of the day was removed */
 
     int delete_on_evict = false;   // Only valid when a storage provider is set
     int thread_min_client_threshold = 50;

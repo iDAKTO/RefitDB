@@ -64,7 +64,6 @@
 #include <uuid/uuid.h>
 #include <condition_variable>
 #include "aelocker.h"
-#include "motd.h"
 #include "t_nhash.h"
 #include "readwritelock.h"
 #ifdef __linux__
@@ -74,8 +73,6 @@
 #endif
 
 int g_fTestMode = false;
-const char *motd_url = "http://api.keydb.dev/motd/motd_server.txt";
-const char *motd_cache_file = "/.keydb-server-motd";
 
 /* Our shared "common" objects */
 
@@ -6666,18 +6663,14 @@ void redisAsciiArt(void) {
             mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port
         );
     } else {
-        sds motd = fetchMOTD(true, cserver.enable_motd);
         snprintf(buf,bufsize,ascii_logo,
             KEYDB_REAL_VERSION,
             redisGitSHA1(),
             strtol(redisGitDirty(),NULL,10) > 0,
             (sizeof(long) == 8) ? "64" : "32",
             mode, g_pserver->port ? g_pserver->port : g_pserver->tls_port,
-            (long) getpid(),
-            motd ? motd : ""
+            (long) getpid()
         );
-        if (motd)
-            freeMOTD(motd);
         serverLogRaw(LL_NOTICE|LL_RAW,buf);
     }
 

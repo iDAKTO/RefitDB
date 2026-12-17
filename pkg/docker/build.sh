@@ -12,9 +12,8 @@ grep -E '^ *createBoolConfig[(]"protected-mode",.*, *1 *,.*[)],$' src/config.cpp
 sed -ri 's!^( *createBoolConfig[(]"protected-mode",.*, *)1( *,.*[)],)$!\10\2!' src/config.cpp
 grep -E '^ *createBoolConfig[(]"protected-mode",.*, *0 *,.*[)],$' src/config.cpp
 
-# MOTD support would fetch a message from api.keydb.dev at startup.
 # make install needs the same flags, or it rebuilds everything.
-set -- BUILD_TLS=yes ENABLE_FLASH=yes NO_MOTD=yes "$@"
+set -- BUILD_TLS=yes ENABLE_FLASH=yes "$@"
 make distclean
 make -j"$(nproc)" "$@"
 make install "$@" PREFIX="$OUT/usr/local"

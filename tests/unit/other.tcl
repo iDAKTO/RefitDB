@@ -374,3 +374,23 @@ start_server {tags {"other"}} {
         }
     }
 }
+
+start_server {tags {"other"} overrides {enable-motd yes}} {
+    test {enable-motd is still accepted but has no effect} {
+        # The message of the day was removed: configuration files that set
+        # enable-motd must still load.
+        assert_equal {pong} [string tolower [r ping]]
+        assert_equal {enable-motd yes} [r config get enable-motd]
+    }
+
+    test {keydb-server and keydb-cli do not fetch a message of the day} {
+        # The MOTD was fetched from a server of the former maintainers at
+        # startup. Check that no binary still refers to it.
+        foreach bin {src/keydb-server src/keydb-cli} {
+            set fd [open $bin rb]
+            set content [read $fd]
+            close $fd
+            assert_equal -1 [string first {api.keydb.dev} $content]
+        }
+    }
+}

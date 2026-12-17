@@ -56,8 +56,7 @@ with these arguments.
 ## What the image contains
 
 KeyDB is built with TLS support (`BUILD_TLS=yes`) and the FLASH storage
-provider (`ENABLE_FLASH=yes`, RocksDB). The message of the day is disabled
-(`NO_MOTD=yes`), so the server makes no network request at startup.
+provider (`ENABLE_FLASH=yes`, RocksDB).
 
 - `keydb-server`, `keydb-sentinel`, `keydb-check-rdb`, `keydb-check-aof`,
   `keydb-cli` (also available as `redis-cli`), `keydb-benchmark` and

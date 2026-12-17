@@ -302,9 +302,8 @@ pkg/docker/test-image.sh keydb $(git rev-parse --short=8 HEAD)   # smoke tests
   with no networking applet; `test-image.sh` checks the exact list, so update both
   together. BusyBox is GPL-2.0: the image ships its license and complete source
   in `/usr/share/doc/keydb/busybox/`. The default target stays the shell-less image.
-- Both use `build.sh` (build flags `BUILD_TLS=yes ENABLE_FLASH=yes NO_MOTD=yes`; the MOTD
-  would fetch `api.keydb.dev` at startup). Each Dockerfile has its own
-  `<name>.dockerignore`: keep the two in sync.
+- Both use `build.sh` (build flags `BUILD_TLS=yes ENABLE_FLASH=yes`). Each Dockerfile
+  has its own `<name>.dockerignore`: keep the two in sync.
 - Licenses: both images ship `COPYING` and the `deps/` licenses; the distroless image
   also ships the licenses of the statically linked Alpine libraries, kept in
   `pkg/docker/licenses/` with an index of versions and sources. Update them when
@@ -410,8 +409,8 @@ Update this list when one is fixed or found.
   (lzf, crc64, mt19937-64, pqsort, siphash...) and of the Lua libraries in
   `deps/lua/src` (cjson, cmsgpack, bit, struct), all BSD/MIT with their notices in the
   sources.
-- The source still references Snap-run domains: `api.keydb.dev` (MOTD, enabled by
-  default outside the Docker images) and `docs.keydb.dev`.
+- The source and the packages still link to `docs.keydb.dev`, run by the previous
+  maintainers (startup logo, systemd units, README, LATENCY DOCTOR).
 - Not ported on purpose: Redis 6.2.22 flags `SUBSCRIBE` and `PSUBSCRIBE` `use-memory`
   (5c4246b554d9), so a client cannot grow memory with subscriptions past `maxmemory`.
   Valkey 7.2 does not, and with it a Sentinel cannot subscribe to the hello channel
