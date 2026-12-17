@@ -612,7 +612,7 @@ int moduleDelKeyIfEmpty(RedisModuleKey *key) {
  * arbitrary module threads. All incoming module threads share the same set of 
  * thread local variables (modulethreadvar).
  *
- * This is needed as some KeyDB functions use thread local variables to do things,
+ * This is needed as some RefitDB functions use thread local variables to do things,
  * and we don't want to share the thread local variables of existing server threads */
 void moduleSetThreadVariablesIfNeeded(void) {
     if (serverTL == nullptr) {
@@ -4129,7 +4129,7 @@ fmterr:
     return NULL;
 }
 
-/* Exported API to call any KeyDB command from modules.
+/* Exported API to call any RefitDB command from modules.
  *
  * * **cmdname**: The Redis command to call.
  * * **fmt**: A format specifier string for the command's arguments. Each
@@ -6072,7 +6072,7 @@ int moduleGILAcquiredByModule(void) {
  * used to send anything to the client, and has the db number where the event
  * occurred as its selected db number.
  *
- * Notice that it is not necessary to enable notifications in keydb.conf for
+ * Notice that it is not necessary to enable notifications in refitdb.conf for
  * module notifications to work.
  *
  * Warning: the notification callbacks are performed in a synchronous manner,

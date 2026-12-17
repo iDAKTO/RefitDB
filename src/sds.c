@@ -120,7 +120,7 @@ sds _sdsnewlen(const void *init, ssize_t initlen, int trymalloc) {
     unsigned char *fp; /* flags pointer. */
     size_t usable;
 
-    /* initlen is signed in KeyDB: do the overflow checks on size_t so they
+    /* initlen is signed in RefitDB: do the overflow checks on size_t so they
      * are not undefined behavior that the compiler may drop. */
     if (trymalloc) {
         /* protect against size_t overflow */

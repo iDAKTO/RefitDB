@@ -3,16 +3,16 @@
 # This file is released under the BSD license, see the COPYING file
 #
 # The Makefile composes the final FINAL_CFLAGS and FINAL_LDFLAGS using
-# what is needed for KeyDB plus the standard CFLAGS and LDFLAGS passed.
+# what is needed for RefitDB plus the standard CFLAGS and LDFLAGS passed.
 # However when building the dependencies (Jemalloc, Lua, Hiredis, ...)
 # CFLAGS and LDFLAGS are propagated to the dependencies, so to pass
-# flags only to be used when compiling / linking KeyDB itself KEYDB_CFLAGS
+# flags only to be used when compiling / linking RefitDB itself KEYDB_CFLAGS
 # and KEYDB_LDFLAGS are used instead (this is the case of 'make gcov').
 #
 # Dependencies are stored in the Makefile.dep file. To rebuild this file
 # Just use 'make dep', but this is only needed by developers.
 
-# we ship KeyDB with TLS by default
+# we ship RefitDB with TLS by default
 # export it here as both this file and deps/Makefile uses it
 export BUILD_TLS ?= yes
 
@@ -109,7 +109,7 @@ ifeq ($(COMPILER_NAME),clang)
 	CXXFLAGS+= -stdlib=libc++ 
 endif
 
-# To get ARM stack traces if KeyDB crashes we need a special C flag.
+# To get ARM stack traces if RefitDB crashes we need a special C flag.
 ifneq (,$(filter aarch64 armv,$(uname_M)))
         CFLAGS+=-funwind-tables
 	CXXFLAGS+=-funwind-tables

@@ -2643,7 +2643,7 @@ int serverCron(struct aeEventLoop *eventLoop, long long id, void *clientData) {
     }
 
     /* Reload the TLS cert if neccessary. This effectively rotates the 
-     * cert if a change has been made on disk, but the KeyDB server hasn't
+     * cert if a change has been made on disk, but the RefitDB server hasn't
      * been notified. */
     run_with_period(1000){
         tlsReload();
@@ -3378,7 +3378,7 @@ void initServerConfig(void) {
 
     /* Command table -- we initialize it here as it is part of the
      * initial configuration, since command names may be changed via
-     * keydb.conf using the rename-command directive. */
+     * refitdb.conf using the rename-command directive. */
     g_pserver->commands = dictCreate(&commandTableDictType,NULL);
     g_pserver->orig_commands = dictCreate(&commandTableDictType,NULL);
     populateCommandTable();
@@ -3407,7 +3407,7 @@ void initServerConfig(void) {
     /* By default we want scripts to be always replicated by effects
      * (single commands executed by the script), and not by sending the
      * script to the replica / AOF. This is the new way starting from
-     * Redis 5. However it is possible to revert it via keydb.conf. */
+     * Redis 5. However it is possible to revert it via refitdb.conf. */
     g_pserver->lua_always_replicate_commands = 1;
 
     /* Multithreading */
@@ -4241,7 +4241,7 @@ int populateCommandTableParseFlags(struct redisCommand *c, const char *strflags)
     return C_OK;
 }
 
-/* Populates the KeyDB Command Table starting from the hard coded list
+/* Populates the RefitDB Command Table starting from the hard coded list
  * we have on top of server.cpp file. */
 void populateCommandTable(void) {
     int j;
@@ -4259,7 +4259,7 @@ void populateCommandTable(void) {
         c->id = ACLGetCommandID(c->name); /* Assign the ID used for ACL. */
         retval1 = dictAdd(g_pserver->commands, sdsnew(c->name), c);
         /* Populate an additional dictionary that will be unaffected
-         * by rename-command statements in keydb.conf. */
+         * by rename-command statements in refitdb.conf. */
         retval2 = dictAdd(g_pserver->orig_commands, sdsnew(c->name), c);
         serverAssert(retval1 == DICT_OK && retval2 == DICT_OK);
     }
@@ -4352,7 +4352,7 @@ struct redisCommand *lookupCommandByCString(const char *s) {
 
 /* Lookup the command in the current table, if not found also check in
  * the original table containing the original command names unaffected by
- * keydb.conf rename-command statement.
+ * refitdb.conf rename-command statement.
  *
  * This is used by functions rewriting the argument vector such as
  * rewriteClientCommandVector() in order to set client->cmd pointer
