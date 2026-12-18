@@ -2,7 +2,7 @@ Name        : refitdb
 Version     : 6.0.5
 Release     : 1%{?dist}
 Group       : Unspecified
-License     : BSD
+License     : BSD-3-Clause
 Packager    : iDAKTO
 
 URL         : https://github.com/iDAKTO/RefitDB
