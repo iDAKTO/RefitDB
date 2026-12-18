@@ -21,7 +21,8 @@ section and its `# KeyDB` header, the `keydb-fastsync` capability and
 context, the RocksDB `__keydb__*` keys and `KEYDB_METADATA_ID`. `refitdb.*` commands,
 the `refitdb` Lua table and `INFO refitdb` are aliases. Do not rename these
 identifiers, and do not add `keydb-*` binary or package aliases. Also kept: the
-"KeyDB Specific" comments that mark what KeyDB added to Redis, and the changelogs.
+"KeyDB Specific" comments that mark what KeyDB added to Redis, and the changelogs
+of the Debian packages.
 
 Names inherited from Redis also stay where they are not the product's name: code
 identifiers (`redisCommand`, `REDIS_*`, the `RedisModule_*` module API), source file
