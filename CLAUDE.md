@@ -7,7 +7,7 @@ RefitDB is a high-performance, multithreaded fork of Redis, written mostly in C 
 GitHub: every change should be easy to review, well tested, and consistent with existing code.
 
 RefitDB is iDAKTO's fork of KeyDB (`github.com/iDAKTO/RefitDB`). KeyDB is based on
-Redis 6.2.6; Snap Inc., its previous owner, has not maintained it since March 2024, and
+Redis 6.2.6; Snap Inc. owns it, and its code has not changed since April 2024, and
 iDAKTO forked it under the name RefitDB for use in its products (see "History"
 in `README.md`). There is no upstream to sync with anymore: fixes are written here or ported
 from other projects under the rules of [Licensing and provenance](#licensing-and-provenance).
