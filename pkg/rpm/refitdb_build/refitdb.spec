@@ -2,7 +2,7 @@ Name        : refitdb
 Version     : 6.0.5
 Release     : 1%{?dist}
 Group       : Unspecified
-License     : BSD-3-Clause
+License     : BSD-3-Clause AND BSD-2-Clause AND MIT AND Zlib AND CC0-1.0 AND LicenseRef-Fedora-Public-Domain AND (BSD-2-Clause OR BSL-1.0) AND (CC0-1.0 OR BSD-2-Clause) AND (Apache-2.0 OR GPL-2.0-only)
 Packager    : iDAKTO
 
 URL         : https://github.com/iDAKTO/RefitDB
