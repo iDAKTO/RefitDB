@@ -21,6 +21,4 @@ then
 	find /etc/refitdb -maxdepth 1 -type d -name 'refitdb-sentinel.*.d' -empty -delete
 fi
 
-systemctl daemon-reload
-
 exit 0
