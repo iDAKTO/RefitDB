@@ -277,9 +277,9 @@ BSD-3: write all new code under BSD-3 unless the maintainers decide otherwise. K
 every existing copyright notice, including in the package copyright files, and keep
 the "License" and "Trademarks" sections of `README.md` accurate. Do not use
 the names of Redis, Snap Inc. or other contributors to endorse the fork, and do not
-present it as the official successor of KeyDB: "KeyDB" is reported as a trademark
-registered by Snap Inc. (to be confirmed), so never name a new artifact or product
-"KeyDB". Factual mentions ("RefitDB is a fork of KeyDB") are fine. Keep trademark
+present it as the official successor of KeyDB: "KeyDB" is the name of another
+project, so never name a new artifact or product "KeyDB". Factual mentions
+("RefitDB is a fork of KeyDB") are fine. Keep trademark
 statements to the minimum in `README.md`. The Redis trademark policy
 (redis.io/legal/trademark-policy, updated 2026-09-15) does not let a fork use the
 Redis name in its description, except for the factual sentence "RefitDB includes
