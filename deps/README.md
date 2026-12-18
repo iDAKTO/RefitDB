@@ -25,6 +25,7 @@ the notices of the third-party code embedded in `src/` and `deps/lua/src`.
 | jemalloc          | BSD-2-Clause                                 | `jemalloc/COPYING`                     | all binaries |
 | linenoise         | BSD-2-Clause                                 | `linenoise/LICENSE`                    | refitdb-cli |
 | lua               | MIT (bundled cjson, cmsgpack, struct and bit libraries: MIT, notices in their sources) | `lua/COPYRIGHT` | refitdb-server |
+| memkind           | BSD-3-Clause (some files: BSD-2-Clause, an Intel ACPI BSD-style license, or Apache-2.0 for `include/memkind/internal/tbb_mem_pool_policy.h`; bundled jemalloc: BSD-2-Clause) | `memkind/src/COPYING`, `memkind/src/copying_headers/`, `memkind/src/jemalloc/COPYING` | refitdb-server with `MALLOC=memkind`, not used by the packages and images |
 | rocksdb           | Apache-2.0 or GPLv2 (RefitDB uses it under Apache-2.0), plus BSD-3-Clause for code from LevelDB | `rocksdb/LICENSE.Apache`, `rocksdb/LICENSE.leveldb` | refitdb-server with `ENABLE_FLASH=yes` |
 
 Before adding or upgrading a dependency, check that its license is still
