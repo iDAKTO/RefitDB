@@ -13,15 +13,15 @@ returns to sea.
 History
 -------
 
-- KeyDB was created by John Sully and EQ Alpha Technology, and joined Snap Inc.
-  in 2022.
-- Snap Inc. has not maintained KeyDB since March 2024, the date of its last
-  commit.
-- iDAKTO forked KeyDB under the name RefitDB to keep maintaining it: security
-  and bug fixes, builds with current compilers, packages and Docker images.
+- KeyDB was created by John Sully and developed by EQ Alpha Technology, which
+  Snap Inc. acquired in 2022.
+- The last change to the source code of KeyDB dates from April 2024.
+- iDAKTO forked KeyDB under the name RefitDB to maintain its own version for
+  its products: security and bug fixes, builds with current compilers, packages
+  and Docker images.
 
-There is no upstream project to synchronize with anymore. Fixes from other projects are ported only when
-their license allows it (see [License](#license)).
+RefitDB does not follow the KeyDB repository. Fixes from other projects are
+ported only when their license allows it (see [License](#license)).
 
 
 Features
