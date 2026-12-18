@@ -1,5 +1,5 @@
-RefitDB
-=======
+🚢 RefitDB
+==========
 
 RefitDB is a multithreaded in-memory key-value database. It is a fork of
 [KeyDB](https://github.com/Snapchat/KeyDB), maintained by
