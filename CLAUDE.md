@@ -2,7 +2,7 @@
 
 Guidance for Claude Code when working in this repository.
 
-RefitDB is a high-performance, multithreaded fork of Redis, written mostly in C and C++
+RefitDB is a high-performance, multithreaded fork of KeyDB, written mostly in C and C++
 (`src/`), with a Tcl-based test suite (`tests/`). It is an open-source project hosted on
 GitHub: every change should be easy to review, well tested, and consistent with existing code.
 
