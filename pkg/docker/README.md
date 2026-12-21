@@ -252,3 +252,24 @@ pkg/docker/test-image.sh refitdb $(git rev-parse --short=8 HEAD)
 pkg/docker/test-image.sh refitdb:distroless $(git rev-parse --short=8 HEAD)
 pkg/docker/test-image.sh refitdb:distroless-compat $(git rev-parse --short=8 HEAD)
 ```
+
+## Published images
+
+The "Packages and images" workflow (`.github/workflows/packages.yml`)
+builds the three images on every push, tests them with `test-image.sh`,
+scans them with Trivy and pushes those that pass both to the GitHub
+container registry, as `ghcr.io/<owner>/refitdb` (the owner of the
+repository, in lowercase):
+
+| Image               | Tags                                                           |
+|---------------------|----------------------------------------------------------------|
+| Alpine              | `<branch>`, `sha-<commit>`                                     |
+| distroless          | `<branch>-distroless`, `sha-<commit>-distroless`               |
+| distroless-compat   | `<branch>-distroless-compat`, `sha-<commit>-distroless-compat` |
+
+The images of the main branch are `main`, `main-distroless` and
+`main-distroless-compat`. There is no `latest` tag: always give one.
+
+`<commit>` is the abbreviated commit hash (8 characters), and a `/` in a
+branch name becomes `-`. The workflow also runs every week, so that the
+images of the main branch get the fixes of their base images.

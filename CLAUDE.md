@@ -172,6 +172,13 @@ dependencies on Debian/Ubuntu are listed in the CI workflows
 - `tests.yml`: the libc malloc and FLASH builds, and the test suites (main
   suite with TLS and 3 threads, cluster, sentinel, module API, TLS rotation),
   each in its own job; the server logs are kept as artifacts on failure.
+- `packages.yml`: the DEB packages (`pkg/deb/build-binary-packages.sh`, in
+  Debian and Ubuntu containers), the RPM package (`pkg/rpm/build-packages.sh`,
+  Rocky Linux 9), both checked by `pkg/test-packages.sh`, and the three Docker
+  images, checked by `test-image.sh` and scanned by Trivy. The packages are
+  kept as workflow artifacts; the images that pass are pushed to the GitHub
+  container registry (`ghcr.io/<owner>/refitdb`, tags listed in
+  `pkg/docker/README.md`).
 
 ## Tests
 
