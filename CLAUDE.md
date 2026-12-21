@@ -407,16 +407,6 @@ Update this list when one is fixed or found.
   data to receive, `getReplIndexFromOffset` maps its current and end offsets to
   the same index, so the loop writes 0 bytes forever and the replica times out.
   Not fixed yet.
-- Deadlock between forks and the async work queue (`server-threads` > 1): a
-  thread of `AsyncWorkQueue` waits for the fork lock (`aeThreadOnline`) while
-  holding the queue mutex, so a fork can freeze the whole server (BGSAVE, AOF
-  rewrite, `CONFIG SET appendonly yes`, full sync). Seen as a hang of
-  `unit/scripting` "EVAL timeout from AOF" in about 1 run out of 8 with
-  `--tls --config server-threads 3`; the stacks show `redisFork` in
-  `aeAcquireForkLock` and the other threads in `acquireRead`. A fix exists on
-  `dev` ("fix(threads): avoid a deadlock between forks and the async work
-  queue", with a regression test in `integration/rdb`); porting it to `main`
-  is on hold, pending a maintainers' decision.
 - `./runtest` empties `tests/tmp` when it starts, `--dont-clean` included: copy
   the server logs of a failed run elsewhere before running any other test.
 - `unit/auth` "For unauthenticated clients output buffer is limited" sometimes
