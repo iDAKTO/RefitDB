@@ -1,0 +1,52 @@
+# Vulnerabilities that osv-scanner reports on the sources and that do not
+# affect RefitDB. Add an entry only after checking the code: a new
+# vulnerability must make the scan fail.
+#
+# osv-scanner identifies the directories of deps/ by comparing their files with
+# known projects. It takes deps/memkind and deps/jemalloc for Redis, which
+# embeds the same jemalloc, and reports the vulnerabilities of the Redis server
+# on them. They are listed here once fixed in src/ or deps/lua.
+
+[[IgnoredVulns]]
+id = "CVE-2021-31294"
+reason = "Redis: replicas cannot run commands that access the keyspace (processCommand)"
+
+[[IgnoredVulns]]
+id = "CVE-2021-32765"
+reason = "hiredis: createArrayObject checks the multiplication for overflow"
+
+[[IgnoredVulns]]
+id = "CVE-2022-24735"
+reason = "Redis: fixed in RefitDB, the Lua globals and libraries are read-only"
+
+[[IgnoredVulns]]
+id = "CVE-2022-24736"
+reason = "Redis: fixed in RefitDB, the Lua globals and libraries are read-only"
+
+[[IgnoredVulns]]
+id = "CVE-2025-46817"
+reason = "Redis: fixed in deps/lua (unpack)"
+
+[[IgnoredVulns]]
+id = "CVE-2025-46818"
+reason = "Redis: fixed in RefitDB, the metatables of basic types are read-only"
+
+[[IgnoredVulns]]
+id = "CVE-2025-46819"
+reason = "Redis: fixed in deps/lua (long string separators)"
+
+[[IgnoredVulns]]
+id = "CVE-2025-48367"
+reason = "Redis: fixed in RefitDB (accept errors)"
+
+[[IgnoredVulns]]
+id = "CVE-2025-49844"
+reason = "Redis: fixed in deps/lua (chunk name)"
+
+[[IgnoredVulns]]
+id = "CVE-2026-25243"
+reason = "Redis: fixed in RefitDB (RESTORE payloads)"
+
+[[IgnoredVulns]]
+id = "CVE-2026-81934"
+reason = "Redis: fixed in RefitDB (TLS pending data)"

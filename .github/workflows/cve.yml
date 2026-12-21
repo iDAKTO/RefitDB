@@ -1,0 +1,60 @@
+name: Known vulnerabilities
+
+# Looks up the dependencies vendored in deps/ (and the RocksDB submodule) in
+# the OSV database. The Docker images are scanned by the "Packages and images"
+# workflow.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Daily, so that new vulnerabilities show up even when the sources do not
+    # change.
+    - cron: '41 3 * * *'
+
+permissions:
+  contents: read
+
+env:
+  OSV_SCANNER_VERSION: v2.8.0
+
+jobs:
+  osv:
+    name: OSV scan of the sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install osv-scanner
+        run: |
+          curl -sSfL -o osv-scanner \
+              "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          curl -sSfL -o checksums.txt \
+              "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER_VERSION/osv-scanner_SHA256SUMS"
+          grep ' osv-scanner_linux_amd64$' checksums.txt | sed 's/osv-scanner_linux_amd64$/osv-scanner/' \
+              | sha256sum -c -
+          chmod +x osv-scanner
+      - name: Scan
+        run: |
+          set +e
+          # RocksDB's documentation site and Java bindings are not built.
+          # The patterns are matched against paths from the filesystem root,
+          # hence the leading "**/".
+          # osv-scanner.toml lists the reviewed vulnerabilities to ignore.
+          ./osv-scanner scan source -r --config osv-scanner.toml \
+              --x-exclude 'g:**/deps/rocksdb/docs' --x-exclude 'g:**/deps/rocksdb/java' \
+              --format markdown --output-file osv-report.md .
+          status=$?
+          cat osv-report.md >> "$GITHUB_STEP_SUMMARY"
+          cat osv-report.md
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: osv-report
+          path: osv-report.md
+          if-no-files-found: ignore

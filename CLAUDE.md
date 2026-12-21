@@ -179,6 +179,8 @@ dependencies on Debian/Ubuntu are listed in the CI workflows
   kept as workflow artifacts; the images that pass are pushed to the GitHub
   container registry (`ghcr.io/<owner>/refitdb`, tags listed in
   `pkg/docker/README.md`).
+- `cve.yml`: osv-scanner looks up the dependencies of `deps/` in the OSV
+  database, daily and on every change.
 
 ## Tests
 
