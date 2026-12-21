@@ -34,7 +34,13 @@ proc old_master_is_down_replica {id hostname port} {
 }
 
 write_hosts_file $hosts_file $master_hostname 127.0.0.1
-set hosts_ns_prefix [list unshare --user --map-root-user --mount \
+# check_leaked_fds.tcl ignores the fds that the test process passed down to
+# Sentinel by finding them in its grandparent, the test process. From inside
+# the user namespace it cannot read the fds of a process outside it, so it
+# would report every inherited fd (such as those the CI runner leaves open)
+# as leaked by Sentinel: run the scripts of these instances without it.
+set hosts_ns_prefix [list env -u LEAKED_FDS_FILE \
+    unshare --user --map-root-user --mount \
     sh -c {mount --bind "$0" /etc/hosts && exec "$@"} $hosts_file]
 if {[catch {exec {*}$hosts_ns_prefix true}]} {
     puts "Skipping: unprivileged user and mount namespaces are not available"
