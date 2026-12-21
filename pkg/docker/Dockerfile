@@ -43,6 +43,9 @@ RUN pkg/docker/build.sh
 FROM alpine:${ALPINE_VERSION}
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
 RUN addgroup -S -g 1000 refitdb && adduser -S -G refitdb -u 999 refitdb
+# Upgrade the packages of the base image (busybox, musl, ...): the Alpine
+# image is not rebuilt for every security fix of its packages.
+RUN apk upgrade --no-cache
 RUN apk add --no-cache \
         libbz2 \
         libcrypto3 \
