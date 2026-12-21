@@ -77,7 +77,7 @@ Install the build dependencies (Debian and Ubuntu; the CI workflow in
 
     % sudo apt-get install build-essential pkg-config libssl-dev uuid-dev \
           libbz2-dev zlib1g-dev libsnappy-dev liblz4-dev libzstd-dev \
-          libgflags-dev tcl tcl-tls
+          tcl tcl-tls
 
 Then build:
 
