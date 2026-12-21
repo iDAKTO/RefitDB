@@ -165,8 +165,13 @@ After a header is removed or renamed, an incremental build fails with "No rule t
 make target '<header>.h'": the dependency files (`src/*.d`) of the previous build
 still list it. Run `make distclean` once.
 
-CI (`.github/workflows/ci.yml`) builds with `-Werror`: new code must compile without
-warnings. Build dependencies on Debian/Ubuntu are listed in the CI workflow.
+CI builds with `-Werror`: new code must compile without warnings. Build
+dependencies on Debian/Ubuntu are listed in the CI workflows
+(`.github/workflows/`):
+
+- `tests.yml`: the libc malloc and FLASH builds, and the test suites (main
+  suite with TLS and 3 threads, cluster, sentinel, module API, TLS rotation),
+  each in its own job; the server logs are kept as artifacts on failure.
 
 ## Tests
 

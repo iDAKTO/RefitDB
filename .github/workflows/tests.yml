@@ -1,0 +1,92 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: libc malloc
+            flags: MALLOC=libc
+          - name: FLASH
+            flags: ENABLE_FLASH=yes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: ${{ contains(matrix.flags, 'ENABLE_FLASH') }}
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev uuid-dev \
+              zlib1g-dev libbz2-dev liblz4-dev libzstd-dev libsnappy-dev
+      - name: Build with warnings as errors
+        run: make -j"$(nproc)" ${{ matrix.flags }} REFITDB_CFLAGS=-Werror REFITDB_CXXFLAGS=-Werror
+
+  test:
+    name: Test (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: main suite, TLS, 3 threads
+            run: ./runtest --clients 1 --tls --config server-threads 3 --dump-logs
+            timeout: 300
+          - name: cluster, TLS, 3 threads
+            run: ./runtest-cluster --tls --config server-threads 3
+            timeout: 120
+          - name: sentinel
+            run: ./runtest-sentinel
+            timeout: 120
+          - name: module API
+            run: ./runtest-moduleapi --dump-logs
+            timeout: 120
+          - name: TLS certificate rotation
+            run: ./runtest-rotation --dump-logs
+            timeout: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev uuid-dev \
+              tcl tcl-tls
+      - name: Build
+        run: make -j"$(nproc)" BUILD_TLS=yes REFITDB_CFLAGS=-Werror REFITDB_CXXFLAGS=-Werror
+      - name: Generate the test certificates
+        run: ./utils/gen-test-certs.sh
+      - name: Allow unprivileged user namespaces
+        # tests/sentinel/tests/12-hostname-ip-change.tcl gives the instances a
+        # private /etc/hosts through a user namespace, which AppArmor forbids by
+        # default on Ubuntu 24.04: the test would be skipped.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Run the tests
+        run: ${{ matrix.run }}
+      - name: Upload the server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-${{ strategy.job-index }}
+          path: |
+            tests/tmp
+            tests/cluster/tmp
+            tests/sentinel/tmp
+          if-no-files-found: ignore
+          retention-days: 14

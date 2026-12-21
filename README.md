@@ -73,7 +73,7 @@ RefitDB builds and runs on Linux only: it relies on the load balancing of
 `SO_REUSEPORT`.
 
 Install the build dependencies (Debian and Ubuntu; the CI workflow in
-`.github/workflows/ci.yml` has the exact list):
+`.github/workflows/tests.yml` has the exact list):
 
     % sudo apt-get install build-essential pkg-config libssl-dev uuid-dev \
           libbz2-dev zlib1g-dev libsnappy-dev liblz4-dev libzstd-dev \
