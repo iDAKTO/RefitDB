@@ -1,0 +1,161 @@
+name: Packages and images
+
+# Builds the DEB and RPM packages and the Docker images, tests them and scans
+# the images for known vulnerabilities. The packages are kept as workflow
+# artifacts; the images that pass the tests and the scan are pushed to the
+# GitHub container registry (ghcr.io/<owner>/refitdb).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Weekly, so that new vulnerabilities in the image base layers show up
+    # even when the sources do not change.
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+
+jobs:
+  deb:
+    name: DEB (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:26.04']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build the packages
+        run: |
+          docker run --rm -v "$PWD":/src:ro -v "$PWD/out":/out -w /src \
+              ${{ matrix.image }} pkg/deb/build-binary-packages.sh /out
+      - name: Test the packages
+        run: |
+          docker run --rm -v "$PWD":/src:ro -w /src \
+              ${{ matrix.image }} pkg/test-packages.sh /src/out
+      - name: Name the artifact
+        id: name
+        run: |
+          echo "name=deb-$(echo '${{ matrix.image }}' | tr : -)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.name }}
+          # The debug symbols (about 100 MB) are left out.
+          path: |
+            out/*.deb
+            !out/*-dbgsym_*.deb
+          if-no-files-found: error
+
+  rpm:
+    name: RPM (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['rockylinux/rockylinux:9']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build the package
+        run: |
+          docker run --rm -v "$PWD":/src:ro -v "$PWD/out":/out -w /src \
+              ${{ matrix.image }} pkg/rpm/build-packages.sh /out
+      - name: Test the package
+        run: |
+          docker run --rm -v "$PWD":/src:ro -w /src \
+              ${{ matrix.image }} pkg/test-packages.sh /src/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-el9
+          path: out/*.rpm
+          if-no-files-found: error
+
+  docker:
+    name: Docker image (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # suffix: appended to every tag of the image.
+        include:
+          - name: alpine
+            dockerfile: pkg/docker/Dockerfile
+            target: ''
+            suffix: ''
+          - name: distroless
+            dockerfile: pkg/docker/Dockerfile.distroless
+            target: ''
+            suffix: -distroless
+          - name: distroless-compat
+            dockerfile: pkg/docker/Dockerfile.distroless
+            target: distroless-compat
+            suffix: -distroless-compat
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build the image
+        run: |
+          sha=$(git rev-parse --short=8 HEAD)
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+          # The source label links the package to the repository on GitHub.
+          docker build -f ${{ matrix.dockerfile }} \
+              ${{ matrix.target && format('--target {0}', matrix.target) || '' }} \
+              --build-arg GIT_SHA1="$sha" --build-arg GIT_DIRTY=0 \
+              --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label org.opencontainers.image.revision="$GITHUB_SHA" \
+              -t refitdb:${{ matrix.name }} .
+      - name: Test the image
+        run: pkg/docker/test-image.sh refitdb:${{ matrix.name }} "$SHA"
+      - name: Scan the image for known vulnerabilities
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              "$TRIVY_IMAGE" image --scanners vuln --ignore-unfixed \
+              --severity HIGH,CRITICAL --exit-code 1 refitdb:${{ matrix.name }}
+      - name: Push the image to the GitHub container registry
+        # Tags: <branch><suffix> and sha-<commit><suffix>. Registry names must
+        # be lowercase, and tags cannot contain the "/" of a branch name.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUFFIX: ${{ matrix.suffix }}
+        run: |
+          image=ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/refitdb
+          branch=$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9_.-' '-')
+          tags="$branch$SUFFIX sha-$SHA$SUFFIX"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in $tags; do
+              docker tag refitdb:${{ matrix.name }} "$image:$tag"
+              docker push "$image:$tag"
+              echo "- \`$image:$tag\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          docker logout ghcr.io
+      - name: Save the image
+        # Kept for inspection when the tests or the scan fail: the image is
+        # not pushed then.
+        if: failure()
+        run: docker save refitdb:${{ matrix.name }} | gzip > refitdb-${{ matrix.name }}.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: docker-${{ matrix.name }}
+          path: refitdb-${{ matrix.name }}.tar.gz
+          if-no-files-found: ignore
+          compression-level: 0
