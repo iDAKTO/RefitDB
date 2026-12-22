@@ -1290,14 +1290,17 @@ int tlsHasPendingData() {
 }
 
 int tlsProcessPendingData() {
-    listIter li;
-    listNode *ln;
     serverAssert(!GlobalLocksAcquired());
 
+    /* The handler of a connection can close any other connection of this
+     * thread, and release its node: never keep a node across a call. */
     int processed = listLength(pending_list);
-    listRewind(pending_list,&li);
-    while((ln = listNext(&li))) {
+    for (int i = 0; i < processed; i++) {
+        listNode *ln = listFirst(pending_list);
+        if (!ln) break;
         tls_connection *conn = (tls_connection*)listNodeValue(ln);
+        listDelNode(pending_list, conn->pending_list_node);
+        conn->pending_list_node = NULL;
         tlsHandleEvent(conn, AE_READABLE);
     }
     return processed;
