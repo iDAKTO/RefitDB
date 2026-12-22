@@ -187,6 +187,12 @@ The test certificates use the `refitdb.test` domain, which the allowlists of
 included: change them together. With a wrong domain, the allowlist tests fail with
 "Can't start the Redis server", and the audit log tests pass without checking anything.
 
+Run the tests from a checkout with a short path. The test servers create Unix sockets
+under `tests/tmp/`, and a socket path is limited to about 108 bytes. Never run the
+suites from a copy in a session scratchpad or another deeply nested directory: use a
+short one such as `~/rt`. A path too long shows up as "Can't start the Redis server",
+with "Opening Unix socket: bind: Address already in use" in the server log.
+
 `--only` takes the exact test name, not a pattern: `--only "*cmsgpack*"` silently skips
 every test. The test name is used as the glob pattern (`lsearch` in
 `tests/support/test.tcl`), so a name containing `[`, `*` or `?` may not match either.
