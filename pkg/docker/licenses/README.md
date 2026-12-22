@@ -1,9 +1,10 @@
 # System library licenses
 
 `Dockerfile.distroless` links these Alpine Linux libraries statically into
-the RefitDB binaries, so the distroless image ships their licenses in
-`/usr/share/doc/refitdb/system/`. Alpine packages do not include these texts:
-they are copied here from the upstream sources of the versions in Alpine 3.25.
+the RefitDB binaries, and copies the static `tini` binary, so the distroless
+image ships their licenses in `/usr/share/doc/refitdb/system/`. Alpine
+packages do not include these texts: they are copied here from the upstream
+sources of the versions in Alpine 3.25.
 
 | Library             | Alpine package (3.25)   | License                                   | Source of the license text |
 |---------------------|-------------------------|-------------------------------------------|----------------------------|
@@ -16,6 +17,7 @@ they are copied here from the upstream sources of the versions in Alpine 3.25.
 | musl                | musl 1.2.6-r7           | MIT                                       | `COPYRIGHT`, tag v1.2.6 (git.musl-libc.org/cgit/musl) |
 | OpenSSL (libssl, libcrypto) | openssl 3.5.10-r0 | Apache-2.0                              | `LICENSE.txt`, tag openssl-3.5.10 |
 | snappy              | snappy 1.2.2-r0         | BSD-3-Clause                              | `COPYING`, tag 1.2.2 |
+| tini                | tini-static 0.19.0-r3   | MIT                                       | `LICENSE`, tag v0.19.0 |
 | xz (liblzma)        | xz 5.8.5-r0             | 0BSD                                      | `COPYING`, `COPYING.0BSD`, tag v5.8.5 |
 | zlib                | zlib 1.4-r0             | Zlib                                      | `LICENSE`, tag v1.4 |
 | zstd (libzstd)      | zstd 1.6.0-r1           | BSD-3-Clause (or GPL-2.0)                 | `LICENSE`, tag v1.6.0 |

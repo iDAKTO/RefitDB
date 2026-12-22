@@ -98,9 +98,11 @@ It differs from the Alpine image in these ways:
 
 - it contains `refitdb-server` (with `refitdb-sentinel`, `refitdb-check-rdb` and
   `refitdb-check-aof`) and `refitdb-cli` only;
-- the entrypoint is `refitdb-server` itself and the default command is
-  `/etc/refitdb/refitdb.conf`, so arguments replace the configuration file:
-  `docker run refitdb:distroless /etc/refitdb/refitdb.conf --port 7777`;
+- the entrypoint is only [tini](https://github.com/krallin/tini), which runs
+  as PID 1, forwards signals and reaps orphaned processes, as in the Alpine
+  image. The command must start with `refitdb-server`: without an entrypoint
+  script, options or a `.conf` file alone do not work:
+  `docker run refitdb:distroless refitdb-server /etc/refitdb/refitdb.conf --port 7777`;
 - `REFITDB_PASSWORD` is not supported, there is no entrypoint script: use
   `--requirepass` or a configuration file;
 - the server runs as the `nonroot` user (uid 65532), which owns `/data` and
@@ -125,9 +127,9 @@ RefitDB image itself, for example:
   configuration before running `refitdb-server`;
 - probes or `kubectl exec` sessions that run small scripts.
 
-Everything else is the same as in the distroless image: entrypoint
-`refitdb-server`, `nonroot` user, no `REFITDB_PASSWORD`, no modules. Kubernetes
-`command` replaces the entrypoint, so `/bin/sh` can be used directly.
+Everything else is the same as in the distroless image: `tini` entrypoint,
+`nonroot` user, no `REFITDB_PASSWORD`, no modules. Kubernetes `args` replaces
+the default command and keeps `tini`; `command` replaces the entrypoint.
 
 The shell is [BusyBox](https://busybox.net) 1.38.0, linked statically
 against musl and built with only the applets listed in
@@ -179,7 +181,7 @@ spec:
   containers:
     - name: refitdb
       image: refitdb:distroless-compat
-      args: ["/config/refitdb.conf"]
+      args: ["refitdb-server", "/config/refitdb.conf"]
       volumeMounts:
         - {name: config, mountPath: /config}
         - {name: data, mountPath: /data}

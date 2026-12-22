@@ -42,6 +42,7 @@ RUN apk add --no-cache \
         pkgconf \
         snappy-dev \
         snappy-static \
+        tini-static \
         util-linux-dev \
         util-linux-static \
         xz-static \
@@ -70,9 +71,10 @@ RUN set -eux; \
         cd /out/usr/local/bin; \
         cp -a refitdb-server refitdb-sentinel refitdb-check-rdb refitdb-check-aof refitdb-cli \
             /rootfs/usr/local/bin/; \
+        cp /sbin/tini-static /rootfs/usr/local/bin/tini; \
         cp -a /out/etc /rootfs/; \
         cp -a /out/usr/share/doc/refitdb /rootfs/usr/share/doc/; \
-        # the system libraries are linked in too: ship their licenses
+        # licenses of the system libraries, linked in too, and of tini
         cp -a /src/pkg/docker/licenses /rootfs/usr/share/doc/refitdb/system
 
 # Static BusyBox with only the applets of busybox.config (no networking
@@ -105,8 +107,11 @@ USER nonroot
 VOLUME /data
 WORKDIR /data
 EXPOSE 6379
-ENTRYPOINT ["refitdb-server"]
-CMD ["/etc/refitdb/refitdb.conf"]
+# tini runs as PID 1 and reaps orphaned processes, as in the Alpine image. The
+# command starts with refitdb-server there too: the same arguments work on
+# every image.
+ENTRYPOINT ["tini", "--"]
+CMD ["refitdb-server", "/etc/refitdb/refitdb.conf"]
 
 # Same image with a minimal shell in /usr/bin, also reached through /bin
 # (sh, coreutils-like applets, sed, awk, grep, timeout...), for init
