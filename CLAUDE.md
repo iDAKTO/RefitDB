@@ -240,6 +240,8 @@ Testing practice:
   `tests/instances.tcl`). It is skipped, with a message, where unprivileged user
   namespaces or the `mount` command are missing (for example Ubuntu 24.04 runners
   with AppArmor's `apparmor_restrict_unprivileged_userns`): check that it ran.
+  Before running the Sentinel tests, make sure `mount` is there (`command -v mount`):
+  a minimal sandbox may not ship it (on Debian, `sudo apt-get install -y mount`).
 
 ## Code style and conventions
 
