@@ -41,6 +41,51 @@ RefitDB keeps the features of KeyDB:
 It speaks the RESP protocol and supports modules and Lua scripts.
 
 
+Quick start with Docker
+-----------------------
+
+Start a server with a password, reachable from the local machine only, that
+keeps its data in the `refitdb-data` volume:
+
+    % docker run -d --name refitdb -p 127.0.0.1:6379:6379 \
+          -e REFITDB_PASSWORD=change-me -v refitdb-data:/data \
+          ghcr.io/idakto/refitdb:main
+
+Connect with the command line client of the image, which asks for the password:
+
+    % docker exec -it refitdb refitdb-cli --askpass
+    Please input password: *********
+    127.0.0.1:6379> set foo bar
+    OK
+    127.0.0.1:6379> get foo
+    "bar"
+
+Without `REFITDB_PASSWORD`, the server accepts every client that can reach it:
+the images turn protected mode off.
+
+Stop the server and remove its container; the volume keeps the data:
+
+    % docker stop refitdb && docker rm refitdb
+
+To change the options, start a new container with them after the default command:
+
+    % docker run -d --name refitdb -p 127.0.0.1:6379:6379 \
+          -e REFITDB_PASSWORD=change-me -v refitdb-data:/data \
+          ghcr.io/idakto/refitdb:main \
+          refitdb-server /etc/refitdb/refitdb.conf --server-threads 4
+
+There are three images:
+
+| Tag                      | Content                                                           |
+|--------------------------|-------------------------------------------------------------------|
+| `main`                   | Alpine Linux, with a shell and `REFITDB_PASSWORD`                 |
+| `main-distroless`        | RefitDB only: no shell, no `REFITDB_PASSWORD`, no modules         |
+| `main-distroless-compat` | `main-distroless` with a minimal shell, for Kubernetes init containers |
+
+[pkg/docker/README.md](pkg/docker/README.md) describes them, the tags of the
+other branches and commits, and how to build the images.
+
+
 Names and compatibility with KeyDB
 ----------------------------------
 
