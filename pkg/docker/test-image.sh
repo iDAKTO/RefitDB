@@ -101,6 +101,9 @@ fi
 if [ "$KIND" = distroless-compat ]; then
     licenses="$licenses busybox/LICENSE busybox/README.md busybox/busybox.config
         busybox/build-busybox.sh"
+    for p in "$(dirname "$0")"/busybox-patches/*.patch; do
+        licenses="$licenses busybox/busybox-patches/${p##*/}"
+    done
 fi
 missing=""
 for f in $licenses; do
@@ -179,6 +182,16 @@ if [ "$KIND" = distroless-compat ]; then
     else
         fail "BusyBox has only the expected applets (got: $(echo $actual))"
     fi
+
+    # Security fixes of busybox-patches/: endless recursion is an error, not a
+    # stack overflow (exit status 139).
+    for t in 'f() { f; }; f' 'awk "function f() { return f() } BEGIN { f() }"'; do
+        rc=0
+        docker run --rm --entrypoint /bin/sh "$IMAGE" -c "$t" > /dev/null 2>&1 || rc=$?
+        [ "$rc" -gt 0 ] && [ "$rc" -lt 125 ] \
+            && pass "BusyBox limits recursion (${t%% *})" \
+            || fail "BusyBox limits recursion (${t%% *}, exit status $rc)"
+    done
 
     # Shell scripts run as the non-root user, with timeout.
     out=$(docker run --rm --entrypoint /bin/sh "$IMAGE" -c \

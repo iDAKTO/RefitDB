@@ -201,7 +201,8 @@ do: a NetworkPolicy that limits egress, `readOnlyRootFilesystem: true`,
 BusyBox is distributed under the GPL version 2. It is a separate program:
 RefitDB does not link it, and its license does not apply to RefitDB. The image
 ships, in `/usr/share/doc/refitdb/busybox/`, its license, the unmodified
-source release (`busybox-<version>.tar.bz2`), the configuration
+source release (`busybox-<version>.tar.bz2`), the security fixes applied to it
+(`busybox-patches/`), the configuration
 (`busybox.config` and the resulting full `busybox-<version>.config`), the
 build script and a `README.md` explaining how to rebuild it, so that the
 image itself provides the complete corresponding source the GPL requires.
@@ -210,11 +211,32 @@ BusyBox has its license in `/usr/share/doc/refitdb/system/`.
 
 To upgrade BusyBox, change `BUSYBOX_VERSION` and `BUSYBOX_SHA256` in
 `Dockerfile.distroless` (the checksum is published next to the release),
-then check that `build-busybox.sh` still applies every option of
-`busybox.config` and run `test-image.sh` on the image. Alpine Linux
+remove from `busybox-patches/` the fixes that the release includes (see
+[below](#busybox-vulnerabilities-patched-by-hand)), then check
+that `build-busybox.sh` still applies every option of `busybox.config` and run
+`test-image.sh` on the image. Alpine Linux
 packages the same release with security patches: check the BusyBox
 security advisories of the applets above before each release of the
 image.
+
+### BusyBox vulnerabilities patched by hand
+
+No BusyBox release fixes these vulnerabilities of 1.38.0 yet. We patch them
+ourselves: `build-busybox.sh` applies the patches of `busybox-patches/`, taken
+from the Debian package 1:1.38.0-3, to the official source before building it.
+
+| Vulnerability  | Applet | Problem                               | Patch  |
+|----------------|--------|---------------------------------------|--------|
+| CVE-2026-38754 | `ash`  | out-of-bounds read                    | `0001` |
+| CVE-2026-38755 | `ash`  | stack overflow, endless recursion     | `0002` |
+| CVE-2026-38752 | `awk`  | stack overflow, endless recursion     | `0003` |
+| CVE-2026-38753 | `awk`  | use-after-free                        | `0004` |
+| CVE-2023-42366 | `awk`  | read past the end of an invalid regex | `0005` |
+
+The binary still reports version 1.38.0, so scanners that only read the version,
+such as Grype, keep listing these vulnerabilities: they are false positives on
+the images built with the patches. Remove each patch, and its line here, once
+`BUSYBOX_VERSION` is a release that includes the fix.
 
 ## Testing an image
 

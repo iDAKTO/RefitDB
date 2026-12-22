@@ -11,14 +11,19 @@ of the binary:
 
 - `busybox-<version>.tar.bz2`: the unmodified upstream release, from
   https://busybox.net/downloads/;
+- `busybox-patches/`: the security fixes applied to it, taken from the Debian
+  package 1:1.38.0-3 (each patch names its author and origin; GPL version 2,
+  like BusyBox). The vulnerabilities named in these files are fixed in this
+  binary, although it still reports the version of the unpatched release;
 - `busybox.config`: the options enabled on top of `make allnoconfig`;
 - `busybox-<version>.config`: the resulting full `.config`;
-- `build-busybox.sh`: the script that applies the configuration, builds a
+- `build-busybox.sh`: the script that applies the patches and the
+  configuration, builds a
   static binary (against musl, whose license is in
   `/usr/share/doc/refitdb/system/musl/`) and installs the applet links.
 
 To rebuild the same binary on Alpine Linux, with `gcc`, `linux-headers`,
-`make` and `musl-dev` installed:
+`make`, `musl-dev` and `patch` installed:
 
 ```sh
 tar -xjf busybox-<version>.tar.bz2

@@ -6,6 +6,9 @@
 #
 # Usage: build-busybox.sh <busybox-source-dir> <config-fragment> <rootfs>
 #
+# The source directory must be unmodified: the security fixes of
+# busybox-patches/, next to this script, are applied to it first.
+#
 # BusyBox's "make allnoconfig" ignores KCONFIG_ALLCONFIG, so the fragment
 # is applied by hand: allnoconfig writes every option as disabled, the
 # fragment enables some of them and oldconfig checks the dependencies. As
@@ -18,11 +21,16 @@
 set -eu
 
 SRC=$1
+PATCHES=$(realpath "$(dirname "$0")/busybox-patches")
 FRAGMENT=$(realpath "$2")
 mkdir -p "$3/usr/bin"
 ROOTFS=$(realpath "$3")
 
 cd "$SRC"
+for p in "$PATCHES"/*.patch; do
+    echo "Applying ${p##*/}"
+    patch -p1 -i "$p"
+done
 make allnoconfig > /dev/null
 grep -E '^CONFIG_[A-Z0-9_]+=' "$FRAGMENT" | while IFS='=' read -r name value; do
     sed -i -e "s/^# $name is not set\$/$name=$value/" \
