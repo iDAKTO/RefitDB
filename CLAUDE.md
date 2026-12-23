@@ -245,6 +245,16 @@ Testing practice:
   up and kills it: `sudo gdb -p <pid> -batch -ex 'thread apply all bt'`. The
   server's port is in its config file under `tests/tmp/`, and the last
   `### Starting test` line of its `stdout` names the test.
+- Cluster and sentinel suites: any text that an instance writes to `stderr` counts as a
+  failed test, even when every test prints `OK`: look for it in the `err.txt` of the
+  instances. A `perror()` message there is often a server bug, not a test problem.
+  `--dont-clean` keeps the logs in `tests/cluster/tmp` and `tests/sentinel/tmp` (the CI
+  uses it).
+- To reproduce a random cluster or sentinel failure, run copies of the suite in
+  parallel, each with its own `redis_base_port` and `sentinel_base_port`
+  (`tests/instances.tcl`), bus ports (port + 10000) included. Too many copies fail on
+  their own ("Cluster failed to join into a full mesh"): on 20 CPUs, 4 cluster copies
+  of 10 nodes work, 8 of 20 nodes do not.
 - Do not compare test counts between two full suite runs: `integration/psync2`
   draws its replication scenarios at random, so its number of tests varies
   from one run to the next.
@@ -409,7 +419,10 @@ pkg/docker/test-image.sh refitdb $(git rev-parse --short=8 HEAD)   # smoke tests
   the `BREAKING CHANGE:` footers are listed.
 - The maintainer pushes the branch, waits for the CI, then pushes the tag `v<version>`.
   `packages.yml` checks that it matches `src/version.h`, publishes the images and
-  drafts the GitHub release, which the maintainer reviews and publishes.
+  drafts the GitHub release, which the maintainer reviews and publishes. The notes have
+  no introduction: the maintainer adds it to the draft.
+- Tag only when the CI is green on the release branch, and never move a tag that was
+  pushed: its images and packages may be in use. Release a new version instead.
 
 ## Known issues
 
@@ -453,6 +466,9 @@ Update this list when one is fixed or found.
 - `unit/memefficiency`, "Active defrag": the AOF loading latency check reads a
   `loading-cron` latency event that KeyDB never records (the event is
   `while-blocked-cron`), so it checks nothing.
+- `tests/sentinel/tests/helpers/check_leaked_fds.tcl` can fail the sentinel suite by itself:
+  if its sentinel exits while it runs, it writes a Tcl error (`couldn't open
+  "/proc/1/status"`) to the `err.txt` of the instance. Seen once in 96 stress runs.
 - Run only one `runtest` at a time on a machine: concurrent runs interfere through
   ports and timing and produce misleading failures.
 - `integration/multimaster-psync` is not registered in `::all_tests` and is flaky on
