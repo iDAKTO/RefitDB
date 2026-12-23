@@ -47,16 +47,25 @@ start_server {tags {"auth"} overrides {requirepass foobar}} {
         catch {[$rr read]} e
         assert_match {*NOAUTH Authentication required*} $e
 
-        # Fill the output buffer in a loop without reading it and make
-        # sure the client disconnected.
-        # Considering the socket eat some of the replies, we are testing
-        # that such client can't consume more than few MB's.
+        # Send many commands at once: the server queues the replies of all
+        # the commands it read before writing any of them, so they exceed
+        # the limit whatever the size of the socket buffers. Sending
+        # commands without reading the replies until the server disconnects
+        # the client would depend on these buffers, which can hold tens of
+        # MB, and can stall the connection in both directions.
+        set loglines [count_log_lines 0]
+        set count 10000
         catch {
-            for {set j 0} {$j < 1000000} {incr j} {
-                    $rr SET x 5
-            }
-        } e
-        assert_match {I/O error reading reply} $e
+            $rr write [string repeat "PING\r\n" $count]
+            $rr flush
+        }
+        for {set j 0} {$j < $count} {incr j} {
+            catch {$rr read} e
+            if {![string match {NOAUTH*} $e]} break
+        }
+        assert_morethan $count $j
+        wait_for_log_messages 0 {"*closed ASAP for overcoming of output buffer limits*"} $loglines 50 100
+        $rr close
     }
 }
 

@@ -431,15 +431,6 @@ Update this list when one is fixed or found.
   Not fixed yet.
 - `./runtest` empties `tests/tmp` when it starts, `--dont-clean` included: copy
   the server logs of a failed run elsewhere before running any other test.
-- `unit/auth` "For unauthenticated clients output buffer is limited" sometimes
-  takes about 950 seconds instead of a few in TLS full suite runs (4 of 9 runs
-  seen), then passes. About 925 s of that matches Linux giving up on a TCP
-  connection whose data is never acknowledged (`tcp_retries2` = 15), so one
-  side of the connection likely stops reading without closing it. Not
-  reproduced outside the full suite: 40 runs of the file (20 under CPU load)
-  and a standalone TLS flood took 5-15 s. Note that the test only ends once the
-  client's receive buffer is full, which can take up to 32 MB here
-  (`tcp_rmem`).
 - `unit/memefficiency`, "Active defrag": the AOF loading latency check reads a
   `loading-cron` latency event that KeyDB never records (the event is
   `while-blocked-cron`), so it checks nothing.
