@@ -2486,9 +2486,21 @@ int serverCron(struct aeEventLoop *eventLoop, long long id, void *clientData) {
 
     /* We received a SIGTERM, shutting down here in a safe way, as it is
      * not ok doing so inside the signal handler. */
+    if (g_pserver->shutdown_after_aof && g_pserver->aof_state != AOF_WAIT_REWRITE && !g_pserver->loading) {
+        g_pserver->shutdown_after_aof = 0;
+        g_pserver->shutdown_asap = 1;
+    }
     if (g_pserver->shutdown_asap) {
         if (prepareForShutdown(SHUTDOWN_NOFLAGS) == C_OK) throw ShutdownException();
-        serverLog(LL_WARNING,"SIGTERM received but errors trying to shut down the server, check the logs for more information");
+        if (g_pserver->aof_state == AOF_WAIT_REWRITE && g_pserver->child_type == CHILD_TYPE_AOF) {
+            /* Remember the request: a supervisor sends SIGTERM only once, and
+             * kills the server if it does not exit. shutdown_asap cannot stay
+             * set in the meantime, because it disables the evictions. */
+            serverLog(LL_WARNING,"The server will shut down when the initial AOF is written.");
+            g_pserver->shutdown_after_aof = 1;
+        } else {
+            serverLog(LL_WARNING,"SIGTERM received but errors trying to shut down the server, check the logs for more information");
+        }
         g_pserver->shutdown_asap = 0;
     }
 
@@ -3348,6 +3360,7 @@ void initServerConfig(void) {
     memset(g_pserver->blocked_clients_by_type,0,
            sizeof(g_pserver->blocked_clients_by_type));
     g_pserver->shutdown_asap = 0;
+    g_pserver->shutdown_after_aof = 0;
     g_pserver->cluster_enabled = 0;
     g_pserver->cluster_configfile = zstrdup(CONFIG_DEFAULT_CLUSTER_CONFIG_FILE);
     g_pserver->migrate_cached_sockets = dictCreate(&migrateCacheDictType,NULL);
@@ -6811,7 +6824,7 @@ static void sigShutdownHandler(int sig) {
      * If we receive the signal the second time, we interpret this as
      * the user really wanting to quit ASAP without waiting to persist
      * on disk. */
-    if ((g_pserver->shutdown_asap || g_pserver->soft_shutdown) && sig == SIGINT) {
+    if ((g_pserver->shutdown_asap || g_pserver->shutdown_after_aof || g_pserver->soft_shutdown) && sig == SIGINT) {
         serverLogFromHandler(LL_WARNING, "You insist... exiting now.");
         rdbRemoveTempFile(g_pserver->rdbThreadVars.tmpfileNum, 1);
         g_pserver->garbageCollector.shutdown();

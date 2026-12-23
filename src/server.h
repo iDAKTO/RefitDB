@@ -2303,6 +2303,7 @@ struct redisServer {
 
     std::atomic<unsigned int> lruclock;      /* Clock for LRU eviction */
     std::atomic<int> shutdown_asap;          /* SHUTDOWN needed ASAP */
+    std::atomic<int> shutdown_after_aof;     /* SHUTDOWN once the initial AOF is written */
     rax *errors;                /* Errors table */
     int activerehashing;        /* Incremental rehash in serverCron() */
     int active_defrag_running;  /* Active defragmentation running (holds current scan aggressiveness) */
