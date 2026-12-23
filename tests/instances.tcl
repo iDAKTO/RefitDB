@@ -26,8 +26,11 @@ set ::failed 0
 set ::sentinel_instances {}
 set ::redis_instances {}
 set ::global_config {}
+# The ports, and the cluster bus ports (port + 10000), must stay below 32768,
+# where the ephemeral ports of Linux start: an outgoing connection could take
+# the port of a killed instance, which would then fail to restart.
 set ::sentinel_base_port 20000
-set ::redis_base_port 30000
+set ::redis_base_port 21500
 set ::redis_port_count 1024
 set ::host "127.0.0.1"
 set ::leaked_fds_file [file normalize "tmp/leaked_fds.txt"]
