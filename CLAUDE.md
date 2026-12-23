@@ -47,6 +47,8 @@ These rules are mandatory and override any default behavior.
    The maintainers bring commits from `dev` into `main` once they accept them. Commit on
    `main` only for the CI, release, documentation or bug fixes that the user explicitly
    asks to have there, then rebase `dev` when they ask. Never reset or rewrite `main`.
+   **`release/x.y` only receives its version commits and backports** of fixes that are
+   already on `main`, once the user has agreed: see [Releases](#releases).
 3. **One logical change per commit.** Keep commits atomic and focused: a fix, a feature,
    a refactor, a test addition or a documentation change each go in their own commit.
    Never mix unrelated changes. Never mix pure formatting or refactoring with behavior
@@ -413,8 +415,18 @@ pkg/docker/test-image.sh refitdb $(git rev-parse --short=8 HEAD)   # smoke tests
   development build. A FLASH database written by such a build is refused by the
   releases, which see it as newer.
 - Each `x.y` series has a `release/x.y` branch, where the version is set in its own
-  commit (`chore(release): x.y.z`). Never merge this commit into `main`. Fixes go to
-  `main` first and are cherry-picked to the release branch with `git cherry-pick -x`.
+  commit (`chore(release): x.y.z`). Never merge this commit into `main`.
+- Backports: after each `fix` committed on `main`, or brought there from `dev`, ask the
+  user whether to backport it to the maintained release branches (`release/7.0`), with a
+  recommendation. Do not backport without their agreement.
+  - Recommend it for security, crash, data loss, replication and packaging fixes, and
+    for the test and CI fixes that the release branch needs to stay green. Do not for
+    features, refactors, dependency upgrades and changes of behavior or defaults.
+  - The fix goes to `main` first, then to the release branch with `git cherry-pick -x`,
+    one commit per fix, with its regression test. Never merge `main` or `dev` into a
+    release branch, and never rewrite one.
+  - Build and run the relevant tests on the release branch too. If the cherry-pick
+    conflicts, say in the commit message what was adapted.
 - `redis_version` stays the compatible Redis version (`REDIS_COMPAT_VERSION`), whatever
   the version of RefitDB.
 - Pre-releases are written `7.0.0-beta.1`, which `pkg/version.sh` turns into
