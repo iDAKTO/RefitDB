@@ -319,4 +319,28 @@ tags {"aof"} {
             assert_equal $before $after
         }
     }
+
+    start_server {overrides {appendonly no save {}}} {
+        test {SIGTERM during the initial AOF rewrite stops the server once it is written} {
+            r debug populate 200
+            r config set rdb-key-save-delay 10000
+            r config set appendonly yes
+            assert_equal 1 [s aof_rewrite_in_progress]
+            set pid [srv 0 pid]
+            set aof [file join [lindex [r config get dir] 1] [lindex [r config get appendfilename] 1]]
+
+            exec kill -TERM $pid
+            wait_for_log_messages 0 {"*will shut down when the initial AOF is written*"} 0 50 100
+            # The server still works, and does not exit before the AOF is there.
+            assert_equal PONG [r ping]
+
+            wait_for_condition 100 100 {
+                [catch {exec kill -0 $pid}]
+            } else {
+                fail "The server did not exit after the initial AOF rewrite"
+            }
+            assert_match "*AOF rewrite finished successfully*ready to exit*" [exec cat [srv 0 stdout]]
+            assert_morethan [file size $aof] 0
+        }
+    }
 }
