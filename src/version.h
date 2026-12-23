@@ -1,6 +1,10 @@
 #define REFITDB_REAL_VERSION "255.255.255"
-#define REFITDB_VERSION_NUM 0x00ffffff
-extern const char *REFITDB_SET_VERSION;   // Unlike real version, this can be overriden by the config
+/* The Redis version whose features RefitDB provides. Clients and modules read it
+ * (redis_version in INFO, version in HELLO, RedisModule_GetServerVersion) to know
+ * which commands they can use. Keep the two definitions in sync. */
+#define REDIS_COMPAT_VERSION "6.2.6"
+#define REDIS_COMPAT_VERSION_NUM 0x00060206
+extern const char *REDIS_SET_VERSION;   // The compatibility version, unless overriden by the config
 
 enum VersionCompareResult
 {

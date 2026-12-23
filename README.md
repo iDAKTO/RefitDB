@@ -107,6 +107,11 @@ the technical names of KeyDB: the `KEYDB.*` commands, the `keydb` Lua table, the
 FLASH databases. The `refitdb.*` commands, the `refitdb` Lua table and
 `INFO refitdb` are aliases of the first three.
 
+RefitDB announces to clients the Redis version it is compatible with, 6.2.6
+(`redis_version` in `INFO`, `version` in `HELLO`), because client libraries use it to
+choose the commands they send. The version of RefitDB is `refitdb_version` in `INFO`.
+The `version-override` option changes the first one only.
+
 Upgrading from the KeyDB packages is not automatic: install the RefitDB
 packages, then move the configuration and the data to the new paths.
 

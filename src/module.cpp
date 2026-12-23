@@ -9115,11 +9115,11 @@ int RM_GetKeyspaceNotificationFlagsAll() {
 }
 
 /**
- * Return the redis version in format of 0x00MMmmpp.
+ * Return the Redis version RefitDB is compatible with, in format of 0x00MMmmpp.
  * Example for 6.0.7 the return value will be 0x00060007.
  */
 int RM_GetServerVersion() {
-    return REFITDB_VERSION_NUM;
+    return REDIS_COMPAT_VERSION_NUM;
 }
 
 /**

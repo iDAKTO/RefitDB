@@ -441,6 +441,24 @@ start_server {tags {"other"} overrides {hz 100}} {
         assert_match "*mvcc_depth:*" [r info refitdb]
         assert_equal [r info keydb] [r info refitdb]
     }
+
+    test {INFO and HELLO report the compatible Redis version} {
+        # Clients enable features based on this version: it must not be the
+        # version of RefitDB, which INFO reports in its own field.
+        assert_equal 6.2.6 [s redis_version]
+        assert_equal 6.2.6 [dict get [r hello] version]
+        regexp {v=(\S+)} [exec src/refitdb-server --version] - version
+        assert_equal $version [s refitdb_version]
+    }
+}
+
+start_server {overrides {version-override 5.0.0}} {
+    test {version-override only changes the compatible Redis version} {
+        assert_equal 5.0.0 [s redis_version]
+        assert_equal 5.0.0 [dict get [r hello] version]
+        regexp {v=(\S+)} [exec src/refitdb-server --version] - version
+        assert_equal $version [s refitdb_version]
+    }
 }
 
 test {A configuration error message names RefitDB} {

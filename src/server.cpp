@@ -5661,6 +5661,7 @@ sds genRedisInfoString(const char *section) {
         info = sdscatfmt(info,
             "# Server\r\n"
             "redis_version:%s\r\n"
+            "refitdb_version:%s\r\n"
             "redis_git_sha1:%s\r\n"
             "redis_git_dirty:%i\r\n"
             "redis_build_id:%s\r\n"
@@ -5684,7 +5685,8 @@ sds genRedisInfoString(const char *section) {
             "config_file:%s\r\n"
             "availability_zone:%s\r\n"
             "features:%s\r\n",
-            REFITDB_SET_VERSION,
+            REDIS_SET_VERSION,
+            REFITDB_REAL_VERSION,
             redisGitSHA1(),
             strtol(redisGitDirty(),NULL,10) > 0,
             redisBuildIdString(),
