@@ -2,7 +2,7 @@
 
 ### usage sudo ./generate_rpms
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
-version=$(grep REFITDB_REAL_VERSION $DIR/../../src/version.h | awk '{ printf $3 }' | tr -d \")
+version=$("$DIR/../version.sh")
 release=1 # by default this will always be 1 for refitdb version structure. If build release version needs to be update you can modify here
 arch=$(uname -m)
 dist=$(rpm --eval '%{?dist}')

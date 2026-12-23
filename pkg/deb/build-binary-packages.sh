@@ -26,7 +26,7 @@ xenial|stretch) debian_dir=pkg/deb/debian_dh9 ;;
 *) debian_dir=pkg/deb/debian ;;
 esac
 
-version=$(sed -n 's/^#define REFITDB_REAL_VERSION "\(.*\)"$/\1/p' src/version.h)
+version=$(pkg/version.sh)
 majorv=$(printf %.1s "$version")
 build=1
 

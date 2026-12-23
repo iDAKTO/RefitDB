@@ -40,6 +40,20 @@ for p in refitdb-server refitdb-cli refitdb-benchmark refitdb-sentinel; do
     fi
 done
 
+# The "-" of a pre-release (7.0.0-beta.1) is "~" in the packages, see
+# pkg/version.sh.
+if command -v dpkg-query > /dev/null; then
+    packaged=$(dpkg-query -W -f '${source:Upstream-Version}' refitdb-server)
+else
+    packaged=$(rpm -q --qf '%{VERSION}' refitdb)
+fi
+version=$(refitdb-server --version | sed -n 's/.* v=\([^ ]*\) .*/\1/p')
+if [ -n "$version" ] && [ "$packaged" = "$(echo "$version" | sed 's/-/~/')" ]; then
+    pass "the version of the package is the one of the server ($packaged)"
+else
+    fail "the version of the package ($packaged) is the one of the server ($version)"
+fi
+
 data=$(mktemp -d)
 refitdb-server --port 6399 --dir "$data" --daemonize yes \
     --logfile "$data/refitdb.log" --storage-provider flash "$data/flash"
