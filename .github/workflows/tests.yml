@@ -50,10 +50,10 @@ jobs:
             run: ./runtest --clients 1 --tls --config server-threads 3 --dump-logs
             timeout: 300
           - name: cluster, TLS, 3 threads
-            run: ./runtest-cluster --tls --config server-threads 3
+            run: ./runtest-cluster --tls --config server-threads 3 --dont-clean
             timeout: 120
           - name: sentinel
-            run: ./runtest-sentinel
+            run: ./runtest-sentinel --dont-clean
             timeout: 120
           - name: module API
             run: ./runtest-moduleapi --dump-logs
