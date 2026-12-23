@@ -3,7 +3,8 @@ name: Packages and images
 # Builds the DEB and RPM packages and the Docker images, tests them and scans
 # the images for known vulnerabilities. The packages are kept as workflow
 # artifacts; the images that pass the tests and the scan are pushed to the
-# GitHub container registry (ghcr.io/<owner>/refitdb).
+# GitHub container registry (ghcr.io/<owner>/refitdb). A version tag (v*) also
+# gets a draft GitHub release, with its notes and the packages.
 
 on:
   push:
@@ -24,6 +25,7 @@ concurrency:
 
 env:
   TRIVY_IMAGE: aquasec/trivy:0.77.0
+  GIT_CLIFF_VERSION: 2.14.2
 
 jobs:
   version:
@@ -181,3 +183,38 @@ jobs:
           path: refitdb-${{ matrix.name }}.tar.gz
           if-no-files-found: ignore
           compression-level: 0
+
+  release:
+    name: Draft the GitHub release
+    needs: [deb, rpm, docker]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release notes come from the history and the previous tags.
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Write the release notes
+        run: |
+          pipx install "git-cliff==$GIT_CLIFF_VERSION"
+          utils/releasetools/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the draft
+        # A maintainer reviews the notes and publishes the release.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+          *-*) prerelease=true ;;
+          *) prerelease=false ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+              --prerelease="$prerelease" --title "RefitDB ${GITHUB_REF_NAME#v}" \
+              --notes-file notes.md packages/*

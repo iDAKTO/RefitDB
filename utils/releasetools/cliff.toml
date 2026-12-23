@@ -1,0 +1,42 @@
+# git-cliff configuration for the release notes, used by release-notes.sh.
+# Only the changes that matter to users are listed: the documentation, test,
+# CI and maintenance commits are left out.
+
+[changelog]
+trim = true
+body = """
+{%- for c in commits | filter(attribute="breaking", value=true) %}
+{%- if loop.first %}
+## Breaking changes
+{% endif %}
+- {% if c.scope %}**{{ c.scope }}**: {% endif %}{{ c.breaking_description | split(pat="\n") | join(sep=" ") | upper_first }} ({{ c.id | truncate(length=9, end="") }})
+{%- endfor %}
+{% for group, commits in commits | filter(attribute="breaking", value=false) | group_by(attribute="group") %}
+## {{ group | striptags | trim }}
+{% for c in commits %}
+- {% if c.scope %}**{{ c.scope }}**: {% endif %}{{ c.message | split(pat="\n") | first | upper_first }} ({{ c.id | truncate(length=9, end="") }})
+{%- endfor %}
+{% endfor %}
+"""
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+# Keep breaking changes whatever their type: a "chore!" must be listed.
+protect_breaking_commits = true
+sort_commits = "oldest"
+commit_preprocessors = [
+  # "word: text" at the start of a line of a BREAKING CHANGE footer is taken
+  # for another footer, which cuts the description (eb1c1e77d).
+  { pattern = 'must start with\nrefitdb-server: ', replace = 'must start with refitdb-server: ' },
+]
+# The comments give the order of the sections, and are removed by the template.
+commit_parsers = [
+  { message = "^fix.*CVE-", group = "<!-- 0 -->Security" },
+  { body = "CVE-", message = "^(fix|build)", group = "<!-- 0 -->Security" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Bug fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^build", group = "<!-- 4 -->Build and packaging" },
+  { message = ".*", skip = true },
+]
