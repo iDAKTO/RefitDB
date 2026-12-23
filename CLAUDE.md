@@ -457,6 +457,8 @@ Update this list when one is fixed or found.
   unmodified code too: a master/replica `DEBUG DIGEST` mismatch in a random psync
   variant, or a server that stops answering ("I/O error reading reply"). Compare
   with `main` over several runs before calling a failure a regression.
+- The C unit tests (`REDIS_TEST`, `refitdb-server test <name>`) do not compile: errors
+  in `sds.c`, `ziplist.c` and `dict.cpp`. No CI job builds them.
 - `unit/violations` is not in `::all_tests`: it checks 2-4 GB values and needs about
   10 GB of memory. Run it by hand (`./runtest --single unit/violations`) after a
   change to length handling.
