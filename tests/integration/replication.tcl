@@ -933,3 +933,22 @@ test {Kill rdb child process if its dumping RDB is not useful} {
         }
     }
 }
+
+start_server {tags {"repl"}} {
+    test {A failed connection to the master does not close other clients} {
+        # Each new master used to start with 0 as the descriptor of its
+        # temporary RDB file, and a failure before this file was opened
+        # closed it: the first failure closed the standard input of the
+        # server, and the second one the client that got its descriptor.
+        set port [find_available_port $::baseport $::portcount]
+        for {set i 0} {$i < 2} {incr i} {
+            set loglines [count_log_lines 0]
+            r replicaof 127.0.0.1 $port
+            wait_for_log_messages 0 {"*Error condition on socket for SYNC*"} $loglines 100 50
+            r replicaof no one
+            if {$i == 0} {set client [redis_client]}
+        }
+        assert_equal PONG [$client ping]
+        $client close
+    }
+}

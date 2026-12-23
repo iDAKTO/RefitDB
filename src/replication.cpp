@@ -3763,6 +3763,7 @@ retry_connect:
             goto error;
         }
         mi->repl_transfer_fd = dfd;
+        dfd = -1; /* Owned by mi now: do not close it twice on error. */
     }
 
     /* Setup the non blocking download of the bulk file. */

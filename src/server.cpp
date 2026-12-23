@@ -3270,6 +3270,7 @@ void initMasterInfo(redisMaster *master)
 
     master->repl_state = REPL_STATE_NONE;
     master->repl_down_since = 0; /* Never connected, repl is down since EVER. */
+    master->repl_transfer_fd = -1; /* 0 is a valid descriptor. */
     master->mvccLastSync = 0;
 }
 
