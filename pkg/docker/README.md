@@ -261,14 +261,16 @@ scans them with Trivy and pushes those that pass both to the GitHub
 container registry, as `ghcr.io/<owner>/refitdb` (the owner of the
 repository, in lowercase):
 
-| Image               | Tags                                                           |
-|---------------------|----------------------------------------------------------------|
-| Alpine              | `<branch>`, `sha-<commit>`                                     |
-| distroless          | `<branch>-distroless`, `sha-<commit>-distroless`               |
-| distroless-compat   | `<branch>-distroless-compat`, `sha-<commit>-distroless-compat` |
+| Image               | Tags                                                       |
+|---------------------|------------------------------------------------------------|
+| Alpine              | `<name>`, `sha-<commit>`                                   |
+| distroless          | `<name>-distroless`, `sha-<commit>-distroless`             |
+| distroless-compat   | `<name>-distroless-compat`, `sha-<commit>-distroless-compat` |
 
-The images of the main branch are `main`, `main-distroless` and
-`main-distroless-compat`. There is no `latest` tag: always give one.
+`<name>` is the version of a release (`7.0.0-beta.1` for the git tag
+`v7.0.0-beta.1`), or the name of a branch: `main`, `release-7.0`. There is no
+`latest` tag: always give one. The images of the branches are development
+builds: use those of a release in production.
 
 `<commit>` is the abbreviated commit hash (8 characters), and a `/` in a
 branch name becomes `-`. The workflow also runs every week, so that the
