@@ -1851,34 +1851,52 @@ int clientsCronResizeQueryBuffer(client *c) {
     return 0;
 }
 
-SymVer parseVersion(const char *version)
+/* Parse "major.minor.build", ignoring a pre-release suffix such as "-beta.1".
+ * constexpr so that every build checks it with the assertions below. */
+static constexpr SymVer parseVersionImpl(const char *version)
 {
-    SymVer ver = {-1,-1,-1};
     long versions[3] = {-1,-1,-1};
-    const char *start = version;
-    const char *end = nullptr;
+    const char *p = version;
 
     for (int iver = 0; iver < 3; ++iver)
     {
-        end = start;
-        while (*end != '\0' && *end != '.')
-            ++end;
+        long value = 0;
+        const char *start = p;
+        for (; *p >= '0' && *p <= '9'; ++p)
+        {
+            if (value > 99999999)
+                return SymVer{-1,-1,-1};
+            value = value*10 + (*p - '0');
+        }
 
-        if (start >= end)
-            return ver;
-
-        if (!string2l(start, end - start, versions + iver))
-            return ver;
-        if (*end != '\0')
-            start = end+1;
-        else
+        bool fEnd = *p == '\0' || (iver == 2 && *p == '-');
+        if (p == start || (!fEnd && *p != '.'))
+            return SymVer{-1,-1,-1};
+        versions[iver] = value;
+        if (fEnd)
             break;
+        ++p;
     }
-    ver.major = versions[0];
-    ver.minor = versions[1];
-    ver.build = versions[2];
-    
-    return ver;
+    return SymVer{versions[0], versions[1], versions[2]};
+}
+
+static constexpr bool versionIs(const char *version, long major, long minor, long build)
+{
+    return parseVersionImpl(version).major == major
+        && parseVersionImpl(version).minor == minor
+        && parseVersionImpl(version).build == build;
+}
+static_assert(versionIs("7.0.12", 7, 0, 12), "release version");
+static_assert(versionIs("7.0.0-beta.1", 7, 0, 0), "pre-release version");
+static_assert(versionIs("7.1.2-rc1", 7, 1, 2), "pre-release version");
+static_assert(versionIs("7-beta.0.0", -1, -1, -1), "misplaced suffix");
+static_assert(versionIs("7.0.-beta", -1, -1, -1), "missing build number");
+static_assert(versionIs("7.0.x", -1, -1, -1), "not a number");
+static_assert(parseVersionImpl(REFITDB_REAL_VERSION).build >= 0, "REFITDB_REAL_VERSION is malformed");
+
+SymVer parseVersion(const char *version)
+{
+    return parseVersionImpl(version);
 }
 
 VersionCompareResult compareVersion(SymVer *pver)
