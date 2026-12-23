@@ -42,6 +42,11 @@ These rules are mandatory and override any default behavior.
 2. **Commit locally, never push.** You may create local commits. You must **never** run
    `git push` (in any form, to any remote), force-update remote refs, open pull requests,
    or otherwise publish changes. The maintainer pushes manually.
+   **`dev` holds the pending commits**, those not yet accepted into `main`: commit
+   there by default, or on a topic branch created from `dev` when the user asks for one.
+   The maintainers bring commits from `dev` into `main` once they accept them. Commit on
+   `main` only for the CI, release, documentation or bug fixes that the user explicitly
+   asks to have there, then rebase `dev` when they ask. Never reset or rewrite `main`.
 3. **One logical change per commit.** Keep commits atomic and focused: a fix, a feature,
    a refactor, a test addition or a documentation change each go in their own commit.
    Never mix unrelated changes. Never mix pure formatting or refactoring with behavior
