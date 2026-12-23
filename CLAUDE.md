@@ -178,7 +178,7 @@ dependencies on Debian/Ubuntu are listed in the CI workflows
   images, checked by `test-image.sh` and scanned by Trivy. The packages are
   kept as workflow artifacts; the images that pass are pushed to the GitHub
   container registry (`ghcr.io/<owner>/refitdb`, tags listed in
-  `pkg/docker/README.md`).
+  `pkg/docker/README.md`). A `v*` tag also gets a draft GitHub release.
 - `cve.yml`: osv-scanner looks up the dependencies of `deps/` in the OSV
   database, daily and on every change.
 
@@ -391,6 +391,25 @@ pkg/docker/test-image.sh refitdb $(git rev-parse --short=8 HEAD)   # smoke tests
   `-include cstdint` with GCC 13+ (`deps/Makefile`); static links need `librocksdb.a`
   before its libraries, `-lgcc_eh` before libunwind, and the server's `zcalloc` renamed to
   `refitdb_zcalloc` (macro in `zmalloc.h`) because zlib has its own `zcalloc`.
+
+## Releases
+
+- `main` keeps `REFITDB_REAL_VERSION` at `255.255.255` in `src/version.h`: it marks a
+  development build. A FLASH database written by such a build is refused by the
+  releases, which see it as newer.
+- Each `x.y` series has a `release/x.y` branch, where the version is set in its own
+  commit (`chore(release): x.y.z`). Never merge this commit into `main`. Fixes go to
+  `main` first and are cherry-picked to the release branch with `git cherry-pick -x`.
+- `redis_version` stays the compatible Redis version (`REDIS_COMPAT_VERSION`), whatever
+  the version of RefitDB.
+- Pre-releases are written `7.0.0-beta.1`, which `pkg/version.sh` turns into
+  `7.0.0~beta.1` for the DEB and RPM packages.
+- Preview the notes with `utils/releasetools/release-notes.sh v7.0.0 HEAD` (needs
+  `git-cliff`). They come from the commit messages: `feat`, `fix`, `perf`, `build` and
+  the `BREAKING CHANGE:` footers are listed.
+- The maintainer pushes the branch, waits for the CI, then pushes the tag `v<version>`.
+  `packages.yml` checks that it matches `src/version.h`, publishes the images and
+  drafts the GitHub release, which the maintainer reviews and publishes.
 
 ## Known issues
 

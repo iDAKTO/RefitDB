@@ -1,3 +1,5 @@
+/* 255.255.255 marks a development build, as in Redis and KeyDB: keep it on the
+ * main branch. The real versions are only set on the release/x.y branches. */
 #define REFITDB_REAL_VERSION "255.255.255"
 /* The Redis version whose features RefitDB provides. Clients and modules read it
  * (redis_version in INFO, version in HELLO, RedisModule_GetServerVersion) to know
